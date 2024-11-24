@@ -1,0 +1,121 @@
+
+# :scen all black
+# :scen all white
+# :scen one red
+# :scen rgb
+# :scen test
+# :scen blue dots
+# :scen red dots
+# :scen colorful
+
+    leds 19
+
+include scenes
+
+# program starts here.
+black:
+#	scen all black
+	end
+a1:
+    scen red dots
+    end
+a2:
+    scen blue dots
+    end
+a3:
+    call a1
+    wait 1
+    call a2
+    wait 1
+    end
+a4:
+    repe 5 a3
+    end
+tt:
+    scen red dots
+    wait 0.2
+    scen blue dots
+    wait 1
+    end
+yy:
+    repe 5 tt
+    end
+a5:
+    repe 5 yy
+	scen all black
+    end
+a6:
+    scen all blue
+    wait 0.001
+    scen all red
+    wait 0.01
+    scen all green
+    wait 0.001
+    jump a5
+
+a7:
+    scen all blue
+    wait 0.01
+    scen all red
+    wait 0.001
+    scen all green
+    wait 0.001
+    jump a6
+
+a8:
+    scen all blue
+    wait 0.001
+    scen all red
+    wait 0.001
+    scen all green
+    wait 0.01
+    jump a7
+
+trig 1 a1
+trig 2 a2
+trig 3 a3
+trig 4 a4
+trig 5 a5
+trig 6 a6
+trig 7 a7
+trig 8 a8
+
+
+
+
+
+
+
+
+#xxx:
+#	yiel
+#	repe 2 zzz
+#	call yyy
+#	wait 2
+#	scen rgb
+#	jump yyy
+#	wait 3
+#	scen blue dots
+#	# morp 10.5 blue dots
+#	jump xxx
+#	end
+#yyy:
+#	shif -3
+#	wait 2
+#	rota 5
+#	wait 2
+#   jump yyy
+#   end
+#zzz:
+#    scen all black
+#    repe 4 aaa
+#    scen one red
+#    repe 4 aaa
+#    wait 5
+#    end
+#aaa:
+#    shif 1
+#    wait 0.1
+#    shif -1
+#    wait 0.1
+#    end
