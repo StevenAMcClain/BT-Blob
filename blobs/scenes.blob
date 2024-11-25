@@ -1,5 +1,6 @@
 # A comment
 
+
 :scen all black
     0 0 0         # All (S0..S18)
     end all       # all items repeated for rest of string.
@@ -18,7 +19,7 @@
 
 
 :scen one red
-    1.0 0.0 0.0   # S0
+    0.1 0.0 0.0   # S0
     0.0 0.0 0.0   # S1..S18
     end last      # Last item repeated for rest of string.
 

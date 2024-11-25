@@ -3,6 +3,8 @@ __all__ = []
 __author__ = "Steven A. McClain"
 __version__ = "0.1.0"
 
+import sys
+
 import tkinter as tk
 from tkinter import ttk
 from tkinter import filedialog
@@ -13,6 +15,8 @@ from comport import ComPort
 from triggers import Triggers
 from buildblob import make_blob, get_blob_file, BLOB_BASE_DIRECTORY
 
+import config as cfg
+
 BUTTON_WIDTH = 7
 
 
@@ -21,8 +25,14 @@ class App(tk.Tk):
 
     def __init__(self):
         super().__init__()
+
+        cfg_name = sys.argv[1] if len(sys.argv) >= 2 else 'BTBlob'
+
+        self.config = config = cfg.Config(cfg_name)  # Read configuration
+
         # self.overrideredirect(1)      # Frameless window.
-        self.geometry('180x320+0+0')
+        geometry = config.get('root_geometry', '250x300+0+0')
+        self.geometry(geometry)
         self.minsize(width=180, height=320)
         self.maxsize(width=180, height=320)
         self.resizable(False, False)
@@ -38,15 +48,19 @@ class App(tk.Tk):
         self.comport = ComPort(self.port_name, True)
 
     # setup variables.
-        self.brightness_var = tk.DoubleVar(value=1.0)
-        self.force_compile_var = tk.BooleanVar(value=False)
+        b = config.get('brightness', 1.0)
+        self.brightness_var = tk.DoubleVar(value=b)
+
+        f = config.get('force_compile', False)
+        self.force_compile_var = tk.BooleanVar(value=f)
 
     # create widgets
         self.triggers = Triggers(self, self.comport)
 
-        self.blob_name = tk.StringVar()
-        self.blob_name.set("test")
+        f = config.get('blob_name', 'blob')
+        self.blob_name = tk.StringVar(value=f)
         self.filename_entry = tk.Entry(textvariable=self.blob_name)
+#        self.blob_name.set("test")
 
         self.filename_button = tk.Button(text='...', command=self.select_blob_name_button)
         self.force_compile_check = tk.Checkbutton(text="force", variable=self.force_compile_var)
@@ -73,8 +87,11 @@ class App(tk.Tk):
         self.bright_scale.grid(row=4, column=0, columnspan=2, sticky=tk.EW)
         self.bright_value.grid(row=5, column=0)
 
-    # add events.
+    # add event handlers.
         self.brightness_var.trace_add("write", self.update_brightness_event)
+
+        self.protocol('WM_DELETE_WINDOW', self.on_closing)
+        self.comport.console.window.protocol('WM_DELETE_WINDOW', self.on_closing)
 
     def get_brightness(self):
         return self.brightness_var.get()
@@ -103,6 +120,31 @@ class App(tk.Tk):
                 self.comport.send(blob)
             else:
                 print("read_blob_file_button: no blob!")
+
+    def on_closing(self):
+        def save_geometry(name, item):
+            geometry = item.geometry()
+            print(f"save_geometry[{name}]: {geometry}")
+            config.set(f'{name}_geometry', geometry)
+
+        def save_comport():
+            save_geometry('comport', self.comport.console.window)
+            val = self.comport.save()
+            config.set('comport', val)
+
+        print("BTBlob: on_closing")
+
+        config = self.config
+
+        config.set('blob_name', self.blob_name.get())
+        config.set('brightness', self.brightness_var.get())
+        config.set('force_compile', self.force_compile_var.get())
+
+        save_geometry('root', self)
+        save_comport()
+        config.save()  # Save configuration
+        self.comport.__del__()
+        self.destroy()
 
 
 def run():

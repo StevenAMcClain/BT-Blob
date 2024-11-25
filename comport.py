@@ -24,12 +24,17 @@ class Console:
     def __init__(self, comport):
         self.window = tk.Toplevel()
         self.window.geometry('660x400+8+400')
-        self.window.title(f"ComPort - {comport}")
+        self.comport_name = comport
+        self.set_title(True)
         self.window.iconbitmap('BlobEd.ico')
         self.text = ScrolledText(self.window, bg="black", fg="white")
         self.text.pack(side=tk.TOP, expand=True, fill=tk.BOTH)
 
         self.window.bind("<Double-1>", self.handle_double_click)
+
+    def set_title(self, opened):
+        status = 'Opened' if opened else 'Closed'
+        self.window.title(f"ComPort - {self.comport_name} - {status}")
 
     def handle_double_click(self, _):
         self.text.delete(1.0, tk.END)
@@ -55,14 +60,20 @@ class ComPort:
         else:
             if open_console:
                 self.console = Console(self.port_name)
+                self.console_running = True
                 self.thread = threading.Thread(target=self.show_input, name='show_input')
                 self.thread.start()
             else:
                 self.console = None
 
     def __del__(self):
+        print("Comport: del")
         if self.port:
             self.port.close()
+
+        if self.thread:
+            self.console_running = False
+            self.thread.join()
 
     def send(self, data: bytes):
         if self.port:
@@ -71,12 +82,23 @@ class ComPort:
 
     def show_input(self):
         print("show_input: starts.")
-        while 1:
-            bytes_ready = self.port.in_waiting
-            if bytes_ready:
-                b = self.port.read(size=bytes_ready)
-                self.console.write(b)
+        was_closed = True
+        while self.console_running:
+            if self.port.is_open:
+                if was_closed:
+                    self.console.set_title(True)
+                    was_closed = False
+                bytes_ready = self.port.in_waiting
+                if bytes_ready:
+                    b = self.port.read(size=bytes_ready)
+                    self.console.write(b)
+            else:
+                self.console.set_title(False)
+                was_closed = True
             time.sleep(0.1)
         # print("show_input: ends.")
+
+    def save(self) -> str:
+        return self.port_name + str(self.port.get_settings())
 
 # EndFile: comport.py

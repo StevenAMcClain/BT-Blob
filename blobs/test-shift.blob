@@ -1,0 +1,61 @@
+
+# :scen all black
+# :scen all white
+# :scen one red
+# :scen rgb
+# :scen test
+# :scen blue dots
+# :scen red dots
+# :scen colorful
+
+    leds 19
+
+include scenes
+
+# program starts here.
+black:
+#	scen all black
+	end
+a1:
+    scen one red
+    end
+a2:
+    shif 1
+    end
+a3:
+    shif -1
+    end
+a4:
+    repe 5 a2
+    end
+a5:
+    scen rgb
+    end
+a6:
+    rota 1
+    wait 0.01
+    end
+
+a7:
+    rota -1
+    wait 0.01
+    end
+
+xxx:
+    repe 19 a6
+    repe 18 a7
+    end
+a8:
+    call xxx
+    jump a8        
+
+trig 1 a1
+trig 2 a2
+trig 3 a3
+trig 4 a4
+trig 5 a5
+trig 6 a6
+trig 7 a7
+trig 8 xxx
+
+# EndFile: test-shift.blob
