@@ -34,7 +34,7 @@ class Console:
 
     def set_title(self, opened):
         status = 'Opened' if opened else 'Closed'
-        self.window.title(f"ComPort - {self.comport_name} - {status}")
+        self.window.title(f"{self.comport_name} - {status}")
 
     def handle_double_click(self, _):
         self.text.delete(1.0, tk.END)

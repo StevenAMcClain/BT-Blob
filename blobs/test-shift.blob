@@ -1,12 +1,4 @@
-
-# :scen all black
-# :scen all white
-# :scen one red
-# :scen rgb
-# :scen test
-# :scen blue dots
-# :scen red dots
-# :scen colorful
+# File: test-shift.blob   -- Blob script to test shift and rotate.
 
     leds 19
 
@@ -20,25 +12,28 @@ a1:
     scen one red
     end
 a2:
-    shif 1
+    rota 1
     end
 a3:
-    shif -1
+    rota -1
     end
 a4:
-    repe 5 a2
-    end
+    #repe 5 a2
+    repe 2 xxx
+    jump a4
 a5:
     scen rgb
     end
 a6:
     rota 1
-    wait 0.01
+    wait 0.1
+    #yiel
     end
 
 a7:
     rota -1
-    wait 0.01
+    wait 0.1
+    #yiel
     end
 
 xxx:
@@ -46,16 +41,40 @@ xxx:
     repe 18 a7
     end
 a8:
+    scen one red
+    wait 0.5
+    #repe 2 xxx
+    call xxx
+    scen one green
+    wait 0.5
+#    repe 2 xxx
+    call xxx
+    scen one blue
+    wait 0.5
+#    repe 2 xxx
     call xxx
     jump a8        
+
+
+show_test:
+    scen test
+    end
+
+show_colorful:
+    scen colorful
+    end
+
+show_rgb:
+    scen rgb
+    end
 
 trig 1 a1
 trig 2 a2
 trig 3 a3
-trig 4 a4
-trig 5 a5
-trig 6 a6
-trig 7 a7
-trig 8 xxx
+trig 4 show_test
+trig 5 show_colorful
+trig 6 show_rgb
+trig 7 xxx
+trig 8 a8
 
 # EndFile: test-shift.blob

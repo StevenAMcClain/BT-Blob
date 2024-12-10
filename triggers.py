@@ -42,6 +42,15 @@ class Triggers(ttk.Frame):
         b23 = ttk.Button(self, text='INTR7', command=lambda: self.send_com(b'INTR7 '), width=BUTTON_WIDTH)
         b24 = ttk.Button(self, text='INTR8', command=lambda: self.send_com(b'INTR8 '), width=BUTTON_WIDTH)
 
+        b25 = ttk.Button(self, text='SHOW1', command=lambda: self.send_com(b'SHOW1 '), width=BUTTON_WIDTH)
+        b26 = ttk.Button(self, text='SHOW2', command=lambda: self.send_com(b'SHOW2 '), width=BUTTON_WIDTH)
+        b27 = ttk.Button(self, text='SHOW3', command=lambda: self.send_com(b'SHOW3 '), width=BUTTON_WIDTH)
+        b28 = ttk.Button(self, text='SHOW4', command=lambda: self.send_com(b'SHOW4 '), width=BUTTON_WIDTH)
+        b29 = ttk.Button(self, text='SHOW5', command=lambda: self.send_com(b'SHOW5 '), width=BUTTON_WIDTH)
+        b30 = ttk.Button(self, text='SHOW6', command=lambda: self.send_com(b'SHOW6 '), width=BUTTON_WIDTH)
+        b31 = ttk.Button(self, text='SHOW7', command=lambda: self.send_com(b'SHOW7 '), width=BUTTON_WIDTH)
+        b32 = ttk.Button(self, text='SHOW8', command=lambda: self.send_com(b'SHOW8 '), width=BUTTON_WIDTH)
+
         b1.grid(row=0, column=0)
         b2.grid(row=1, column=0)
         b3.grid(row=2, column=0)
@@ -68,6 +77,15 @@ class Triggers(ttk.Frame):
         b22.grid(row=5, column=2)
         b23.grid(row=6, column=2)
         b24.grid(row=7, column=2)
+
+        b25.grid(row=0, column=3)
+        b26.grid(row=1, column=3)
+        b27.grid(row=2, column=3)
+        b28.grid(row=3, column=3)
+        b29.grid(row=4, column=3)
+        b30.grid(row=5, column=3)
+        b31.grid(row=6, column=3)
+        b32.grid(row=7, column=3)
 
     def send_com(self, msg):
         print(f"do_send: '{msg}'")

@@ -8,29 +8,51 @@
 # :scen red dots
 # :scen colorful
 
-    leds 19
-
 include scenes
 
 # program starts here.
-black:
-#	scen all black
+
+    phys 1 19
+    phys 2 32
+    phys 4 30
+    sphy 7
+    scen all black
 	end
 a1:
-    scen red dots
+    scen all red
     end
 a2:
-    scen blue dots
+    scen all blue
     end
 a3:
-    call a1
-    wait 1
-    call a2
-    wait 1
-    end
+    scen all red
+    wait 0.1
+    scen all blue
+    wait 0.1
+    jump a3
 a4:
-    repe 5 a3
-    end
+    sphy 1
+    rend all red
+    sphy 2
+    rend all green
+    sphy 4
+    rend all blue
+    wait 0.1
+    sphy 1
+    rend all blue
+    sphy 2
+    rend all red
+    sphy 4
+    rend all green
+    wait 0.1
+    sphy 1
+    rend all green
+    sphy 2
+    rend all blue
+    sphy 4
+    rend all red
+    wait 0.1
+    jump a4
 tt:
     scen red dots
     wait 0.2
@@ -42,31 +64,37 @@ yy:
     end
 a5:
     repe 5 yy
-	scen all black
+#	scen all black
     end
 a6:
     scen all blue
-    wait 0.001
+#    wait 0.001
+    yiel
     scen all red
     wait 0.01
     scen all green
-    wait 0.001
+#    wait 0.001
+    yiel
     jump a6
 
 a7:
     scen all blue
     wait 0.01
     scen all red
-    wait 0.001
+ #   wait 0.001
+    yiel
     scen all green
-    wait 0.001
+ #   wait 0.001
+    yiel
     jump a7
 
 a8:
     scen all blue
-    wait 0.001
+#    wait 0.001
+    yiel
     scen all red
-    wait 0.001
+#    wait 0.001
+    yiel
     scen all green
     wait 0.01
     jump a8

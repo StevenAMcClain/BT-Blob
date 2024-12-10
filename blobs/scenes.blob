@@ -23,13 +23,23 @@
     0.0 0.0 0.0   # S1..S18
     end last      # Last item repeated for rest of string.
 
-:scen rgb
+:scen one green
+    0.0 0.1 0.0   # S0
+    0.0 0.0 0.0   # S1..S18
+    end last      # Last item repeated for rest of string.
+
+:scen one blue
+    0.0 0.0 0.1   # S0
+    0.0 0.0 0.0   # S1..S18
+    end last      # Last item repeated for rest of string.
+
+:scen rgb                                                      # 9
     1.0 0.0 0.0   # S0
     0.0 1.0 0.0   # S1
     0.0 0.0 1.0   # S2
     end all
 
-:scen test
+:scen test                                                              # 10
     skip 10 0 0
     1.0 1.0 1.0   # S10
     0.0 0.0 0.0   # S11
@@ -39,14 +49,14 @@
     0.0 0.0 0.0   # S15
     1.0 1.0 1.0   # S16
                         # missing end is same as simple end.
-:scen blue dots
-    0.1 0 0 2        # S0..S3
+:scen blue dots                                                         # 11
+    0.1 0 0 2       # S0..S3
     0.0 0.0 1.0     # S4
     0 0.2 0 2       # S5..S8
     0.0 0.0 0.0     # S9..S18
     end all
 
-:scen red dots
+:scen red dots                                                          # 12
     0.0 0.0 0.0   # S0
     0.0 0.0 0.0   # S1
     0.0 0.0 0.0   # S2
@@ -68,7 +78,12 @@
     0.0 0.0 0.0   # S18
     end
 
-:scen colorful
+:scen red spots                                                         # 13
+    skip 4 0 0    # S0-S3
+    1.0 0.0 0.0   # S4
+    end all
+
+:scen colorful                                                          # 14
     1.0 0.0 0.0   # S0
     0.0 1.0 0.0   # S1
     0.0 0.0 1.0   # S2
