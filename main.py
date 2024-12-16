@@ -13,7 +13,8 @@ import os
 from comport import ComPort
 
 from triggers import Triggers
-from buildblob import make_blob, get_blob_file, BLOB_BASE_DIRECTORY
+from buildblob import make_blob, get_blob_file
+from blobfiles import BLOB_BASE_DIRECTORY
 
 import config as cfg
 
@@ -43,9 +44,12 @@ class App(tk.Tk):
         if os.name == 'posix':
             self.port_name = "/dev/rfcomm2"
         else:
-            self.port_name = "COM3"
+            self.port_name = "COM13"
 
         self.comport = ComPort(self.port_name, True)
+
+        if not self.comport.is_open:
+            exit(1)
 
         geometry = config.get('comport_geometry', '289x378+208+0')
         self.comport.console.window.geometry(geometry)
@@ -131,7 +135,7 @@ class App(tk.Tk):
 
     def com_enabled_trace(self, *_):
         ce = self.com_enabled_var.get()
-        print (f"Traced variable {ce}")
+        print(f"Traced variable {ce}")
         if ce:
             try:
                 self.comport.port.open()

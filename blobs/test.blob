@@ -1,14 +1,10 @@
+# test.blob - sample script.
 
-# :scen all black
-# :scen all white
-# :scen one red
-# :scen rgb
-# :scen test
-# :scen blue dots
-# :scen red dots
-# :scen colorful
+scenes common
+scenes dots
+scenes misc
 
-include scenes
+#include scenes
 
 # program starts here.
 

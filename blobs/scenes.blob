@@ -1,21 +1,21 @@
 # A comment
 
 
-:scen all black
-    0 0 0         # All (S0..S18)
-    end all       # all items repeated for rest of string.
-:scen all white
-    1.0 1.0 1.0   # All (S0..S18)
-    end all       # all items repeated for rest of string.
-:scen all red
-    1.0 0.0 0.0   # All (S0..S18)
-    end all       # all items repeated for rest of string.
-:scen all green
-    0.0 1.0 0.0   # All (S0..S18)
-    end all       # all items repeated for rest of string.
-:scen all blue
-    0.0 0.0 1.0   # All (S0..S18)
-    end all       # all items repeated for rest of string.
+#:scen all black
+#    0 0 0         # All (S0..S18)
+#    end all       # all items repeated for rest of string.
+#:scen all white
+#    1.0 1.0 1.0   # All (S0..S18)
+#    end all       # all items repeated for rest of string.
+#:scen all red
+#    1.0 0.0 0.0   # All (S0..S18)
+#    end all       # all items repeated for rest of string.
+#:scen all green
+#    0.0 1.0 0.0   # All (S0..S18)
+#    end all       # all items repeated for rest of string.
+#:scen all blue
+#    0.0 0.0 1.0   # All (S0..S18)
+#    end all       # all items repeated for rest of string.
 
 
 :scen one red
@@ -42,11 +42,11 @@
 :scen test                                                              # 10
     skip 10 0 0
     1.0 1.0 1.0   # S10
-    0.0 0.0 0.0   # S11
-    1.0 0.0 0.0   # S12
-    0.0 1.0 0.0   # S13
-    0.0 0.0 1.0   # S14
-    0.0 0.0 0.0   # S15
+    1.0 1.0 1.0   # S11
+    1.0 1.0 1.0   # S12
+    1.0 1.0 1.0   # S13
+    1.0 1.0 1.0   # S14
+    1.0 1.0 1.0   # S15
     1.0 1.0 1.0   # S16
                         # missing end is same as simple end.
 :scen blue dots                                                         # 11
@@ -79,8 +79,8 @@
     end
 
 :scen red spots                                                         # 13
-    skip 4 0 0    # S0-S3
-    1.0 0.0 0.0   # S4
+    skip 1 0 0    # S0
+    1.0 0.0 0.0   # S1
     end all
 
 :scen colorful                                                          # 14
@@ -90,17 +90,17 @@
     1.0 1.0 0.0   # S3
     0.0 1.0 1.0   # S4
     1.0 0.0 1.0   # S5
-    0.0 0.0 0.0   # S6
+    0.5 0.5 0.0   # S6
     1.0 0.0 0.0   # S7
     0.0 0.5 0.0   # S8
     0.0 1.0 0.5   # S9
     1.0 0.5 0.0   # S10
     0.0 0.0 0.5   # S11
-    0.0 0.0 0.0   # S12
+    0.0 0.5 0.5   # S12
     0.0 0.5 0.0   # S13
-    0.0 0.0 0.0   # S14
+    0.5 0.0 0.5   # S14
     1.0 1.0 1.0   # S15
-    0.0 0.0 0.0   # S16
-    0.0 0.0 0.0   # S17
-    0.2 0.2 0.2   # S18
+    0.2 0.2 0.2   # S16
+    1.0 1.0 1.0   # S17
+    0.0 0.0 0.0   # S18
     end

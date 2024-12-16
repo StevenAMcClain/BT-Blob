@@ -1,0 +1,25 @@
+# common.blib -- Commonly needed scenes.
+
+:scen all black                                                         # 1
+    0 0 0         # All (S0..S18)
+    end all       # all items repeated for rest of string.
+:scen all white                                                         # 2
+    1.0 1.0 1.0   # All (S0..S18)
+    end all       # all items repeated for rest of string.
+:scen all red                                                           # 3
+    1.0 0.0 0.0   # All (S0..S18)
+    end all       # all items repeated for rest of string.
+:scen all green                                                         # 4
+    0.0 1.0 0.0   # All (S0..S18)
+    end all       # all items repeated for rest of string.
+:scen all blue                                                          # 5
+    0.0 0.0 1.0   # All (S0..S18)
+    end all       # all items repeated for rest of string.
+:scen rgb                                                               # 9
+    1.0 0.0 0.0   # S0
+    0.0 1.0 0.0   # S1
+    0.0 0.0 1.0   # S2
+    end all
+
+
+# End - common.blib

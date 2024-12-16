@@ -1,0 +1,56 @@
+# dots.blib -- Scenes made of dots.
+
+:scen all blue                                                          # 5
+    0.7 0.5 1.0   # All (S0..S18)
+    end all       # all items repeated for rest of string.
+
+:scen one red                                                           # 6
+    0.1 0.0 0.0   # S0
+    0.0 0.0 0.0   # S1..S18
+    end last      # Last item repeated for rest of string.
+
+:scen one green                                                         # 7
+    0.0 0.1 0.0   # S0
+    0.0 0.0 0.0   # S1..S18
+    end last      # Last item repeated for rest of string.
+
+:scen one blue                                                          # 8
+    0.0 0.0 0.1   # S0
+    0.0 0.0 0.0   # S1..S18
+    end last      # Last item repeated for rest of string.
+
+:scen blue dots                                                         # 11
+    0.1 0 0 2       # S0..S3
+    0.0 0.0 1.0     # S4
+    0 0.2 0 2       # S5..S8
+    0.0 0.0 0.0     # S9..S18
+    end all
+
+:scen red dots                                                          # 12
+    0.0 0.0 0.0   # S0
+    0.0 0.0 0.0   # S1
+    0.0 0.0 0.0   # S2
+    0.0 0.0 0.0   # S3
+    1.0 0.0 0.0   # S4
+    0.0 0.0 0.0   # S5
+    0.0 0.0 0.0   # S6
+    0.0 0.0 0.0   # S7
+    0.0 0.0 0.0   # S8
+    1.0 0.0 0.0   # S9
+    0.0 0.0 0.0   # S10
+    0.0 0.0 0.0   # S11
+    0.0 0.0 0.0   # S12
+    0.0 0.0 0.0   # S13
+    0.0 0.0 0.0   # S14
+    1.0 0.0 0.0   # S15
+    0.0 0.0 0.0   # S16
+    0.0 0.0 0.0   # S17
+    0.0 0.0 0.0   # S18
+    end
+
+:scen red spots                                                         # 13
+    skip 4 0 0    # S0-S3
+    1.0 0.0 0.0   # S4
+    end all
+
+# end - dots.blib

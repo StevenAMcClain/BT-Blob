@@ -6,348 +6,19 @@ __version__ = "0.1a"
 
 from os import path
 
-
-BLOB_BASE_DIRECTORY = 'blobs/'
-BLOB_EXTENSION = '.blob'
-BINB_EXTENSION = '.binb'
-
-FLAG_SKIP = 0xFC
-MAX_SKIP_VAL = 250
-
-def blob_filename(name: str) -> str:
-    return f"{BLOB_BASE_DIRECTORY}{name}{BLOB_EXTENSION}"
-
-
-def binb_filename(name: str) -> str:
-    return f"{BLOB_BASE_DIRECTORY}{name}{BINB_EXTENSION}"
-
-
-def _only_(a: str, b: str) -> bool:
-    """
-    returns true if all characters in string are in b.
-    :param a: string to check
-    :type a: str
-    :param b: digits list
-    :type b: str
-    :return: true if all are valid digits. includes '.' and '-'
-    :rtype: bool
-    """
-    for ch in a:
-        if ch not in b:
-            return False
-    return True
-
-
-def only_int_digits(a: str) -> bool:
-    return _only_(a, "0123456789")
-
-
-def only_signed_digits(a: str) -> bool:
-    return _only_(a, "-0123456789")
-
-
-def only_float_digits(a: str) -> bool:
-    return _only_(a, ".-0123456789")
-
-
-def strip_comments(line):
-    """
-    strip the comments from a string
-    :param line: input line.
-    :type line: str
-    :return: line with comments stripped.
-    :rtype: str
-    """
-    idx = line.find('#')
-    line = line[:idx] if idx >= 0 else line
-    return line.strip()
-
-
-def to_bytes(alist: [int]) -> bytes:
-    def four_bytes(i):
-        return (i & 0xFFFFFFFF).to_bytes(4, 'little')
-
-    result = []
-    for item in alist:
-        result += four_bytes(item)
-
-    return bytes(result)
-
-
-def pack_four(a, b, c, d):
-    # return (a << 24) + (b << 16) + (c << 8) + d
-    return (d << 24) + (c << 16) + (b << 8) + a
-
-
-def pack_int(i: int):
-    return pack_four((i & 0xFF),
-                     (i & 0xFF00) >> 8,
-                     (i & 0xFF0000) >> 16,
-                     (i & 0xFF000000) >> 24)
-    # return pack_four((i & 0xFF000000) >> 24,
-    #                  (i & 0xFF0000) >> 16,
-    #                  (i & 0xFF00) >> 8,
-    #                  (i & 0xFF))
-
-
-def flatten(alist: []) -> []:
-    """
-    flatten a list of lists into a single list
-    :param alist: original list
-    :type alist: list
-    :return: new flattened list
-    :rtype: list
-    """
-    flat_list = []
-    for row in alist:
-        flat_list += [row] if isinstance(row, int) else row
-    return flat_list
-
-
-class SceneTable:
-    idx_idx = 0
-    val_idx = 1
-    pos_idx = 2
-
-    def __init__(self):
-        self.idx = 1      # index number of next scene to be defined.
-        self.scene = (self.idx, [], "<undefined>")
-        self.scenetab = {}
-
-    def add(self, name: str, pos: str) -> bool:
-        """
-        add a new scene (with name and position).
-        :param name: name of new scene
-        :type name: str
-        :param pos: position in file.
-        :type pos: str
-        :return: True if a new scene, False if scene already exists.
-        :rtype: bool
-        """
-        if name in self.scenetab:
-            spos = self.scenetab[name][self.pos_idx]
-            print(f"*** Scene '{name}' is already defined here '{spos}'.")
-            return False
-        else:
-            self.scene = [self.idx, [], pos]
-            self.idx += 1
-            self.scenetab[name] = self.scene
-            return True
-
-    def extend(self, to_add):
-        self.scene[self.val_idx].extend([to_add])
-
-    def pack_index(self) -> [int]:
-        blob = []
-        scene_len = 1
-        for scene_name in self.scenetab:
-            scene = self.scenetab[scene_name]
-            print(f"scene '{scene_name}' starts at {scene_len}")
-            blob.extend([scene_len])
-            scene_len += len(scene[self.val_idx])
-        blob.extend([0])
-        print(f"scene_index: {blob}")
-        return blob
-
-    def pack_scenes(self) -> [int]:
-        blob = []
-        for scene_name in self.scenetab:
-            scene = self.scenetab[scene_name]
-            for item in scene[self.val_idx]:
-                # print(f"item {item}")
-                end_words = ['end', 'all', 'last']
-                if len(item) == 2 and item[0] == 'skip':
-                    val = int(item[1].split()[0])
-                    if 0 <= val <= MAX_SKIP_VAL:
-                        print(f"Handle skip {val}")
-                        v = pack_four(FLAG_SKIP, val, 0, 0)
-                        blob.extend([v])
-                    else:
-                        print(f"*** Skipval({val}) must be >=0 and <={MAX_SKIP_VAL}.")
-                elif item in end_words:
-                    x = 255 - end_words.index(item)
-                    v = pack_four(x, 0, 0, 0)
-                    blob.extend([v])
-                else:
-                    if len(item) >= 3:
-                        f = 0 if len(item) == 3 else int(item[3])
-                        if f < 0 or f > 250:
-                            print(f"*** pack: bad multiplier (must be 0->250) {f} in {scene_name}, bad {item}")
-                            return None
-                        else:
-                            v = pack_four(f, int(item[0] * 255), int(item[1] * 255), int(item[2] * 255))
-                            blob.extend([v])
-                    else:
-                        print(f"*** pack: {scene_name}, bad {item}")
-                        return None
-        # print(f"scene_blob: {blob}")
-        return blob
-
-
-class SymbolTable:
-    idx_idx = 0
-    val_idx = 1
-    pos_idx = 2
-
-    unresolved_flag = (1 << 31)
-
-    def __init__(self):
-        self.idx = 1      # index number of next sym to be defined.
-        self.syms = {}
-
-    def add(self, name: str, value: int, pos: str) -> int:
-        """
-        Add a new symbol.
-        :param name: name of symbol to add.
-        :type name: str
-        :param value: value for symbol.
-        :type value: int
-        :param pos: filename and line number that symbol was created on.
-        :type pos: string
-        :return: index of symbol or value is 0 or value.
-        :rtype: int
-        """
-        if name in self.syms:
-            sym = self.syms[name]
-            idx = sym[self.idx_idx]
-            if sym[self.val_idx] == 0:
-                self.syms[name] = sym[self.idx_idx], value, pos
-            else:
-                spos = sym[self.pos_idx]
-                print(f"*** Symbol '{name}' is already defined here {spos}.")
-        else:
-            # print(f"add sym '{name}' value = {value}, pos = {pos}")
-            idx = self.idx
-            self.syms[name] = (idx, value, pos)
-            self.idx = idx + 1
-        return (idx | self.unresolved_flag) if value == 0 else value
-
-    def idx_sym(self, idx) -> int:
-        """
-        return a symbol value given an index.
-        :param idx: index of symbol to find.
-        :type idx: int
-        :return: value for symbol or zero.
-        :rtype: int
-        """
-        for idx_name in self.syms:
-            sym = self.syms[idx_name]
-            if idx == sym[self.idx_idx]:
-                return sym[self.val_idx]
-        return 0
-
-    def match_value(self, val):
-        for sym_name in self.syms:
-            sym = self.syms[sym_name]
-            if val == sym[self.val_idx]:
-                return sym_name
-        return ""
-
-    def ref(self, name, pos) -> int:
-        """
-        Look up a symbol value and create reference if symbol is undefined.
-        :param name: name of symbol to add.
-        :type name: str
-        :param pos: filename and line number that symbol was referenced on.
-        :type pos: str
-        :return: value for symbol or 0 if reference was created.
-        :rtype: int
-        """
-        if name in self.syms:
-            sym = self.syms[name]
-            idx = sym[self.idx_idx]
-            val = sym[self.val_idx]
-            return (idx | self.unresolved_flag) if val == 0 else val      # return symbol value.
-        else:
-            return self.add(name, 0, pos)
-
-    def unresolved(self) -> bool:
-        """
-        list all unresolved symbols
-        :return: True if there are unresolved symbols.
-        :rtype: bool
-        """
-        is_first = True
-        got_one = False
-
-        for sym_name in self.syms:
-            sym = self.syms[sym_name]
-            if sym[self.val_idx] == 0:
-                if is_first:
-                    is_first = False
-                    print("\nUnresolved references:")
-                print(f"\t'{sym_name}' {sym[self.pos_idx]}")
-                got_one = True
-
-        print("" if got_one else f"\nFully resolved.")
-
-        return got_one
-
-# ##############################################
-
-
-def parse_int(_, arg="") -> int:
-    if only_int_digits(arg):
-        return int(arg)
-    # print(f"parse_int: arg = {arg}")
-    return 1 << 33
-
-
-def parse_signed(_, arg="") -> int:
-    if only_signed_digits(arg):
-        return int(arg)
-    # print(f"parse_signed: arg = {arg}")
-    return 4 << 33
-
-
-def parse_time(_, arg="") -> int:
-    if only_float_digits(arg):
-        f = float(arg)
-        return int(f * 1000.0)
-    # print(f"parse_time: arg = {arg}")
-    return 2 << 33
-
-
-def parse_code_pointer(context, arg="") -> int:
-    # print(f"parse_code_pointer: {arg}")
-    ref = context.symtab.ref(arg, context.pos())
-    # print(f"parse_code_pointer: arg = {arg} val = {ref}")
-    return ref
-
-
-def parse_scene_pointer(context, arg="") -> int:
-    if only_int_digits(arg):
-        return int(arg)
-    # print(f"parse_scene_pointer: scene_name = {arg}")
-    if arg in context.scenetab.scenetab:
-        scene = context.scenetab.scenetab[arg]
-        return scene[SceneTable.idx_idx]
-    else:
-        print(f"*** Unknown scene name '{arg}'")
-    return 3 << 33
-
-
-# ################################################################
-
-
-def print_int(arg):
-    # print(f"parse_int: arg = {arg} ", end='')
-    return f"{arg}"
-
-
-print_code_pointer = print_int
-print_scene_pointer = print_int
-
-
-def print_signed(arg):
-    return ('+' if arg > 0 else '') + print_int(arg)
-
-
-def print_time(arg):
-    # print(f"parse_time: arg = {arg} ", end='')
-    return str(arg / 1000.0)
-
-# ################################################################
+from blobfiles import blob_filename, binb_filename
+from context import Context
+from scenereader import (SceneTable, read_scene_lib, add_scene, parse_scene,
+                         print_scene_pointer, parse_scene_pointer)
+
+from symboltable import SymbolTable
+from parseruitls import (parse_int, print_int,
+                         parse_signed, print_signed,
+                         parse_time, print_time,
+                         parse_code_pointer, print_code_pointer,
+                         flatten, to_bytes, pack_int, strip_comments)
+
+# # ################################################################
 
 
 class Cmd:
@@ -361,9 +32,9 @@ class Cmd:
     sphy = 7    # sphy (s)                  -- set current led string (1->8 is physical string), 0 is current, <1 all.
     scen = 8    # scen (n)                  -- paint scene (n).
     rend = 9    # scen (n)                  -- paint scene (n), no update.
-    shif = 10    # shif (+/-n)               -- shift led color values (values that are shifted off the end are lost).
-    rota = 11    # rota (+/-n)               -- rotate led value. (end wraps).
-    morp = 12    # morp (t) [scene] (n)      -- morph current scene into new scene (n) over (t) seconds.
+    shif = 10   # shif (+/-n)               -- shift led color values (values that are shifted off the end are lost).
+    rota = 11   # rota (+/-n)               -- rotate led value. (end wraps).
+    morp = 12   # morp (t) [scene] (n)      -- morph current scene into new scene (n) over (t) seconds.
     intr = 13   # intr (n)                  -- interrupt current routine.
     queu = 14   # queu (n)                  -- add routine to queue.
     trig = 15   # trig (n) [routine] (n)    -- bind a trigger to a routine.
@@ -408,7 +79,7 @@ class Cmd:
             'rota': [[parse_signed], [print_signed]],
             'trig': [[parse_int, parse_code_pointer], [print_int, print_code_pointer]],
             'phys': [[parse_int, parse_int], [print_int, print_int]],
-            'end': [[],[]]}
+            'end': [[], []]}
 
 
 def parser(name):
@@ -417,31 +88,6 @@ def parser(name):
 
 def printer(name):
     return Cmd.args[name][Cmd.printer_idx]
-
-
-class Context:
-    def __init__(self):
-        self.filename = ""  # name of current file.
-        self.line_count = 0  # line counter for blob files.
-        self.symtab = SymbolTable()  # symbol table for programs.
-        self.scenetab = SceneTable()  # scenes
-        self.triggers = {}  # trigger table.
-        self.parser = None  # current parser.
-
-    def pos(self) -> str:
-        return f"line {self.line_count} in file '{self.filename}'"
-
-    def save(self) -> (int, str):
-        return self.line_count, self.filename
-
-    def restore(self, sav):
-        line, file = sav
-        self.line_count = line
-        self.filename = file
-
-
-def add_scene(context, scene_name):
-    return context.scenetab.add(scene_name, context.pos())
 
 
 def add_trigger(context: Context, args):
@@ -458,38 +104,14 @@ def add_trigger(context: Context, args):
 
 
 def pack_triggers(context: Context):
+    print(f"pack_triggers:")
     trigger_blob = []
     for trigger_id in context.triggers:
         trigger = context.triggers[trigger_id]
-        print(f"pack_triggers: trig[{trigger_id}] = {trigger}")
+        print(f"  trig[{trigger_id}] = {trigger}")
         trigger_blob.extend([trigger_id, trigger])
     trigger_blob.extend([0, 0])
     return trigger_blob
-
-
-def parse_scene(context, spl):
-    def end_parse_scene():
-        v = ' '.join(spl[1:])
-        # print(f"end_parse_scene: {v}")
-        if spl[0] == 'skip':
-            context.scenetab.extend(['skip', v])
-        elif spl[0] == 'end':
-            if not v:
-                v = 'end'
-            context.scenetab.extend(v)
-            context.parser = None
-
-    # print("parse_scene:")
-    if spl[0] in ['end', 'skip']:
-        end_parse_scene()
-    elif spl[0] == ':scen':
-        end_parse_scene()
-        scene_name = ' '.join(spl[1:])
-        context.parser = parse_scene if add_scene(context, scene_name) else None
-    else:
-        scene_line = [float(x) for x in spl]
-        # print(f"scene_line: {scene_line}")
-        context.scenetab.extend(scene_line)
 
 
 def parse_command(context, split_line, blob_bytes) -> bool:
@@ -544,6 +166,12 @@ def parse_command(context, split_line, blob_bytes) -> bool:
     return True
 
 
+def read_scene_file(context, filename):
+    simlib = read_scene_lib(filename)
+    print(simlib)
+    context.scenelib += [simlib]
+
+
 def read_blob_file(context: Context, filename: str) -> [bytes]:
     """
     read a blob file
@@ -551,7 +179,7 @@ def read_blob_file(context: Context, filename: str) -> [bytes]:
     :type context: Context
     :param filename: name of file to read
     :type filename: str
-    :return: parsed bytes
+    :return: parsed
     :rtype: bytes
     """
     print(f"read_blob_file: filename = '{filename}'")
@@ -578,6 +206,8 @@ def read_blob_file(context: Context, filename: str) -> [bytes]:
                             blob_bytes = blob_bytes + new_bytes
                         # else:
                         #     print("read_blob_file: NO NEW BYTES")
+                    elif word == 'scenes':
+                        read_scene_file(context, split_line[1])
                     else:
                         if not parse_command(context, split_line, blob_bytes):
                             errors += 1
@@ -723,6 +353,8 @@ def make_blob(blob_name: str, force=False) -> bool:
 
             print(f"make_blob: '{blob_name}'")
             root_context = Context()
+            root_context.symtab = SymbolTable()  # symbol table for programs.
+            root_context.scenetab = SceneTable()  # scenes
 
             blob = do_compile(root_context, blob_name)
             if blob:
@@ -746,8 +378,7 @@ def get_blob_file(blob_name: str):
         return file.read()
 
 
-__all__ = [BLOB_EXTENSION, BINB_EXTENSION, BLOB_BASE_DIRECTORY,
-           make_blob]
+__all__ = [make_blob]
 
 
 if __name__ == '__main__':

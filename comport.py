@@ -48,10 +48,14 @@ class Console:
         if num_lines > MAX_LINES:
             self.text.delete('1.0', f'{num_lines - MAX_LINES}.5 linestart')
 
+        self.text.update()
+        self.text.update_idletasks()
+
 
 class ComPort:
     def __init__(self, port_name, open_console=False):
         self.port_name = port_name
+        self.is_open = False
         print(f"Opening comm port '{self.port_name}'")
         try:
             self.port = serial.Serial(self.port_name, baudrate=115200)
@@ -63,6 +67,7 @@ class ComPort:
                 self.console_running = True
                 self.thread = threading.Thread(target=self.show_input, name='show_input')
                 self.thread.start()
+                self.is_open = True
             else:
                 self.console = None
 
