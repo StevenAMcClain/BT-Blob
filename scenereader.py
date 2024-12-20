@@ -6,6 +6,7 @@ __version__ = "0.1a"
 
 from blobfiles import blib_filename
 from context import Context
+from strindx import StrindX
 from parseruitls import strip_comments, pack_four, only_int_digits, print_int
 
 FLAG_SKIP = 0xFC
@@ -68,9 +69,6 @@ class SceneTable:
             self.scenetab[name] = [self.idx, [], pos]
             self.idx += 1
             self.last_added = name
-            # self.scene = [self.idx, [], pos]
-            # self.idx += 1
-            # self.scenetab[name] = self.scene
             return True
 
     def extend_last_added(self, to_add):
@@ -175,6 +173,7 @@ def read_scene_file(filename: str) -> SceneTable:
         context.scenetab = SceneTable()
         context.filename = filename
         context.parser = parse_scene
+        context.strindx = StrindX()
 
         lines = file.readlines()
         for line in lines:

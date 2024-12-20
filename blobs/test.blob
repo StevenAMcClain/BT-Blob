@@ -59,8 +59,20 @@ yy:
     repe 5 tt
     end
 a5:
-    repe 5 yy
-#	scen all black
+    scen all blue
+    wait 1
+    scen all red
+    wait 1
+    scen all green
+    wait 1
+#    repe 5 yy
+    call yy
+    scen all blue
+    wait 1
+    scen all red
+    wait 1
+    scen all green
+    wait 1
     end
 a6:
     scen all blue

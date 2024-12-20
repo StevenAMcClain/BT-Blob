@@ -62,6 +62,7 @@ class ComPort:
         except Exception as e:
             print(f"*** ComPort error : can't open {port_name} {e}")
         else:
+            print("open comm else.")
             if open_console:
                 self.console = Console(self.port_name)
                 self.console_running = True

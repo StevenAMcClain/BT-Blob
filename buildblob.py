@@ -1,6 +1,6 @@
 """ blob builder - turn blob text file into binary blob file """
 __author__ = "Steven A. McClain"
-__version__ = "0.1a"
+__version__ = "0.2a"
 # __version__ Must only be 4 characters long.
 
 
@@ -8,6 +8,7 @@ from os import path
 
 from blobfiles import blob_filename, binb_filename
 from context import Context
+from strindx import StrindX
 from scenereader import (SceneTable, read_scene_lib, add_scene, parse_scene,
                          print_scene_pointer, parse_scene_pointer)
 
@@ -17,6 +18,7 @@ from parseruitls import (parse_int, print_int,
                          parse_time, print_time,
                          parse_code_pointer, print_code_pointer,
                          flatten, to_bytes, pack_int, strip_comments)
+from vstrings import VString
 
 # # ################################################################
 
@@ -280,9 +282,13 @@ def do_compile(ctx: Context, blob_name: str) -> []:
             return [pack_int(check)]
 
         blob_head = [trig_start, trig_size,
+                     vstring_index_start, vstring_index_size,
+                     vstring_array_start, vstring_array_size,
                      prog_start, prog_size,
                      scene_index_start, scene_count,
-                     scene_array_start, scene_array_size]
+                     scene_array_start, scene_array_size,
+                     symtab_start, symtab_size,
+                     strindx_start, strindx_size]
 
 #         print(f"head len is {len(blob_head) * 4}")
 #         print(f"\n{trig_start=}, {trig_size=},\n\
@@ -290,11 +296,13 @@ def do_compile(ctx: Context, blob_name: str) -> []:
 # {scene_index_start=}, {scene_count=},\n\
 # {scene_array_start=}, {scene_array_size=}")
 
-        blob_body = blob_head + trig_blob + program_blob + scene_index + scene_array
+        blob_body = (blob_head + trig_blob + vstring_index + vstring_array +
+                     program_blob + scene_index + scene_array +
+                     symtab + strindx)
         blob_front = ['BLOB', __version__, 0, len(blob_body)] + blob_body + checksum()
 
-        print(f"program__blob: {program_blob}")
-        disassemble(ctx, program_blob)
+        # print(f"program__blob: {program_blob}")
+        # disassemble(ctx, program_blob)
         return blob_front
 
     program_blob = read_blob_file(ctx, blob_filename(blob_name))
@@ -303,14 +311,18 @@ def do_compile(ctx: Context, blob_name: str) -> []:
         return None  # return nothing if there are unresolved labels
 
     if program_blob:
-        # disassemble(ctx, program_blob)
         program_blob = fix_forwards(ctx, program_blob)
         prog_size = len(program_blob)
 
-        # disassemble(program_blob)
+        vstring_index = ctx.vstring.pack_index()
+        vstring_index_size = len(vstring_index)
+
+        vstring_array = ctx.vstring.pack_array()
+        vstring_array_size = len(vstring_array)
 
         scene_index = ctx.scenetab.pack_index()
         scene_array = ctx.scenetab.pack_scenes()
+        scene_array_size = len(scene_array)
 
         if scene_array:
             scene_count = len(ctx.scenetab.scenetab)
@@ -319,11 +331,20 @@ def do_compile(ctx: Context, blob_name: str) -> []:
             trig_blob = pack_triggers(ctx)
             trig_size = len(trig_blob)
 
+            symtab = ctx.symtab.pack(ctx)
+            symtab_size = len(symtab)
+
+            strindx = ctx.strindx.pack()
+            strindx_size = len(strindx)
+
             trig_start = HEAD_START
             prog_start = trig_start + trig_size
-            scene_index_start = prog_start + prog_size
+            vstring_index_start = prog_start + prog_size
+            vstring_array_start = vstring_index_start + vstring_index_size
+            scene_index_start = vstring_array_start + vstring_index_size
             scene_array_start = scene_index_start + scene_count
-            scene_array_size = len(scene_array)
+            symtab_start = scene_array_start + scene_array_size
+            strindx_start = symtab_start + symtab_size
 
             final_blob = build_blob()
             return blob_bytes()
@@ -353,8 +374,10 @@ def make_blob(blob_name: str, force=False) -> bool:
 
             print(f"make_blob: '{blob_name}'")
             root_context = Context()
+            root_context.vstring = VString()
             root_context.symtab = SymbolTable()  # symbol table for programs.
             root_context.scenetab = SceneTable()  # scenes
+            root_context.strindx = StrindX()
 
             blob = do_compile(root_context, blob_name)
             if blob:

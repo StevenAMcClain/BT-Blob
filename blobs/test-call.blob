@@ -1,11 +1,15 @@
 # File: test-call.blob   -- Blob script to test call function.
 
-    leds 19
-
-include scenes
+scenes common
+scenes dots
 
 # program starts here.
 #
+    phys 1 19
+    phys 2 32
+    phys 4 30
+    sphy 7
+    scen all black
 	end
 a1:
     scen one red
@@ -13,26 +17,37 @@ a1:
 a2:
     scen one blue
     end
+a1a:
+    scen blue dots
+    end
+a2a:
+    scen red dots
+    end
 a3:
     call a1
-    wait 1
+    wait 0.1
     call a2
-    wait 1
-    jump a3
+    wait 0.1
+    end
+a3a:
+    call a1a
+    wait 0.1
+    call a2a
+    wait 0.1
+    end
 a4:
-    call a3
-    wait 0.5
-    call a3
-    wait 0.5
+    repe 5 a3
+    repe 5 a3a
     end
 a5:
     call a4
-    wait 0.25
+    wait 0.025
     call a4
     wait 0.25
     end
 a6:
     call a5
+    scen all black
     jump a6
 a7:
     end
