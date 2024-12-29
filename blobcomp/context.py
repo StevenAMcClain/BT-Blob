@@ -17,6 +17,7 @@ class Context:
         self.triggers = {}    # trigger table.
         self.parser = None    # current parser.
         self.strindx = None   # String table.
+        self.output = None    # String for output.
 
     def pos(self) -> str:
         return f"line {self.line_count} in file '{self.filename}'"

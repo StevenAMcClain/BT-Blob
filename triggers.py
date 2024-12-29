@@ -92,4 +92,4 @@ class Triggers(ttk.Frame):
         self.comport.send(bytes(msg))
 
 
-# EndFile: rgb_picker.py
+# EndFile: triggers.py

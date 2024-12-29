@@ -9,7 +9,6 @@ import time
 import tkinter as tk
 from tkinter.scrolledtext import ScrolledText
 
-
 MAX_LINES = 100
 
 
@@ -22,6 +21,10 @@ def get_port_list():
 
 class Console:
     def __init__(self, comport):
+        self.lock = threading.Lock()
+        self.do_write = True
+        self.do_save = False
+        self.saved = []
         self.window = tk.Toplevel()
         self.window.geometry('660x400+8+400')
         self.comport_name = comport
@@ -40,22 +43,55 @@ class Console:
         self.text.delete(1.0, tk.END)
 
     def write(self, msg):
-        self.text.insert(tk.END, msg)
-        self.text.see(tk.END)
+        self.lock.acquire()
+        if self.do_save:
+            self.saved.extend([msg])
 
-        num_lines = len(self.text.get('0.0', 'end').split('\r\n'))
+        if self.do_write:
+            self.text.insert(tk.END, msg)
+            self.text.see(tk.END)
 
-        if num_lines > MAX_LINES:
-            self.text.delete('1.0', f'{num_lines - MAX_LINES}.5 linestart')
+            num_lines = len(self.text.get('0.0', 'end').split('\r\n'))
 
-        self.text.update()
-        self.text.update_idletasks()
+            if num_lines > MAX_LINES:
+                self.text.delete('1.0', f'{num_lines - MAX_LINES}.5 linestart')
+
+            self.text.update()
+            self.text.update_idletasks()
+        self.lock.release()
+
+    def start_save(self):
+        self.lock.acquire()
+        if not self.do_save:
+            self.saved = []
+            self.do_save = True
+        else:
+            print("save already started.")
+        self.lock.release()
+
+    def stop_save(self):
+        self.lock.acquire()
+        self.do_save = False
+        self.lock.release()
+        return self.saved
+
+    def start_write(self):
+        self.lock.acquire()
+        self.do_write = True
+        self.lock.release()
+
+    def stop_write(self):
+        self.lock.acquire()
+        self.do_write = False
+        self.lock.release()
 
 
 class ComPort:
     def __init__(self, port_name, open_console=False):
         self.port_name = port_name
         self.is_open = False
+        self.is_busy = False
+        self.is_changed = False
         print(f"Opening comm port '{self.port_name}'")
         try:
             self.port = serial.Serial(self.port_name, baudrate=115200)
@@ -96,15 +132,48 @@ class ComPort:
                     was_closed = False
                 bytes_ready = self.port.in_waiting
                 if bytes_ready:
+                    self.is_busy = True
+                    # print("IS BUSY")
                     b = self.port.read(size=bytes_ready)
                     self.console.write(b)
+                else:
+                    # print("NOT BUSY")
+                    self.is_busy = False
             else:
                 self.console.set_title(False)
                 was_closed = True
+
+            self.is_changed = False
             time.sleep(0.1)
+
         # print("show_input: ends.")
 
-    def save(self) -> str:
+    def get_config_str(self) -> str:
         return self.port_name + str(self.port.get_settings())
+
+    def wait_changed(self):
+        while self.is_changed:
+            time.sleep(0.1)
+
+    def set_changed(self):
+        self.is_changed = True
+        self.wait_changed()
+
+    def start_save(self):
+        self.console.start_save()
+        self.set_changed()
+
+    def stop_save(self):
+        buf = self.console.stop_save()
+        self.set_changed()
+        return buf
+
+    def start_write(self):
+        self.console.start_write()
+        self.set_changed()
+
+    def stop_write(self):
+        self.console.stop_write()
+        self.set_changed()
 
 # EndFile: comport.py
