@@ -100,31 +100,43 @@ def flatten(alist: []) -> []:
 # ##############################################
 
 
-def parse_int(_, arg="") -> int:
+def parse_int(_, arg_types: [int], arg="") -> int:
+    arg_types.append(' ')
     if only_int_digits(arg):
         return int(arg)
     # print(f"parse_int: arg = {arg}")
     return 1 << 33
 
 
-def parse_signed(_, arg="") -> int:
+def parse_signed(_, arg_types: [int], arg="") -> int:
+    arg_types.append(' ')
     if only_signed_digits(arg):
         return int(arg)
     # print(f"parse_signed: arg = {arg}")
     return 4 << 33
 
 
-def parse_time(_, arg="") -> int:
+def parse_time(context, arg_types: [int], arg="") -> int:
     if only_float_digits(arg):
+        arg_types.append(' ')
         f = float(arg)
         return int(f * 1000.0)
+    elif arg[0] == '{':
+        var_name = arg[1:-1]
+        if context.varstab.find(var_name):
+            arg_types.append('V')
+            print(f"parse_time: is var {var_name}")
+            return context.varstab.idx(var_name)
+        else:
+            context.error(f"*** Variable '{var_name}' is undefined.")
     # print(f"parse_time: arg = {arg}")
     return 2 << 33
 
 
-def parse_code_pointer(context, arg="") -> int:
+def parse_code_pointer(context, arg_types: [int], arg="") -> int:
+    arg_types.append(' ')
     # print(f"parse_code_pointer: {arg}")
-    ref = context.symtab.ref(arg, context.pos())
+    ref = context.symtab.ref(context, arg, context.pos())
     # print(f"parse_code_pointer: arg = {arg} val = {ref}")
     return ref
 
@@ -146,7 +158,12 @@ def print_code_pointer(ctx: Context, arg):
 
 
 def print_signed(_, arg):
-    return ('+' if arg > 0 else '') + print_int(_, arg)
+    if arg > (1 << 31):
+        arg = -((1 << 32) - arg)
+        result = print_int(_, arg)
+    else:
+        result = '+' + print_int(_, arg)
+    return result
 
 
 def print_time(_, arg):

@@ -8,7 +8,7 @@ def unpack_strindx_string(strdx, idx):
         idx = idx - 1
         res = []
         while strdx[idx] > 0:
-            res.extend([chr(strdx[idx])])
+            res.append(chr(strdx[idx]))
             idx = idx + 1
         return ''.join(res)
     else:
@@ -34,7 +34,7 @@ class StrindX:
         for _ in range(int(len(stab) / 4)):
             st = pack_four(stab[i], stab[i + 1], stab[i + 2], stab[i + 3])
             i = i + 4
-            xx.extend([st])
+            xx.append(st)
         # print(f"StrindX Pack: {xx=}")
         return xx
 

@@ -2,11 +2,6 @@
 __author__ = "Steven A. McClain"
 __version__ = "0.1a"
 
-#
-# from os import path
-#
-# from symboltable import SymbolTable
-# from scenereader import SceneTable, read_scene_lib
 
 BLOB_BASE_DIRECTORY = 'blobs/'
 BLOB_EXTENSION = '.blob'

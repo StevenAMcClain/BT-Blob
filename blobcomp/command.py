@@ -25,28 +25,24 @@ class Cmd:
     morp = 12   # morp (t) [scene] (n)      -- morph current scene into new scene (n) over (t) seconds.
     intr = 13   # intr (n)                  -- interrupt current routine.
     queu = 14   # queu (n)                  -- add routine to queue.
-    trig = 15   # trig (n) [routine] (n)    -- bind a trigger to a routine.
-    phys = 16   # phys (s) (n)              -- command to set number of leds for a specific phy.
+    # trig = 15   # trig (n) [routine] (n)    -- bind a trigger to a routine.
+    # phys = 16   # phys (s) (n)              -- command to set number of leds for a specific phy.
 
-    arg1_immediate = (1 << 16)
-    arg1_symbol = (2 << 16)
-    arg1_variable = (3 << 16)
-    arg1_control = (4 << 16)
-
-    arg2_immediate = (1 << 20)
-    arg2_symbol = (2 << 20)
-    arg2_variable = (3 << 20)
-    arg2_control = (4 << 20)
+    cmd_mask = 0x0000FFFF
+    arg1_is_variable = (1 << 30)
+    arg2_is_variable = (1 << 29)
 
     cmd = {'intr': intr, 'queu': queu, 'call': call, 'jump': jump, 'repe': repe,
            'wait': wait, 'yiel': yiel, 'upda': upda, 'sphy': sphy, 'scen': scen,
-           'rend': rend, 'morp': morp, 'shif': shif, 'rota': rota, 'trig': trig,
-           'phys': phys, 'end': end}
+           'rend': rend, 'morp': morp, 'shif': shif, 'rota': rota,
+           # 'trig': trig, 'phys': phys,
+           'end': end}
 
     cmdidx = {intr: 'intr', queu: 'queu', call: 'call', jump: 'jump', repe: 'repe',
               wait: 'wait', yiel: 'yiel', upda: 'upda', sphy: 'sphy', scen: 'scen',
-              rend: 'rend', morp: 'morp', shif: 'shif', rota: 'rota', trig: 'trig',
-              phys: 'phys', end: 'end'}
+              rend: 'rend', morp: 'morp', shif: 'shif', rota: 'rota',
+              # trig: 'trig', phys: 'phys',
+              end: 'end'}
 
     parser_idx = 0
     printer_idx = 1
@@ -65,8 +61,8 @@ class Cmd:
             'morp': [[parse_time, parse_scene_pointer], [print_time, print_scene_pointer]],
             'shif': [[parse_signed], [print_signed]],
             'rota': [[parse_signed], [print_signed]],
-            'trig': [[parse_int, parse_code_pointer], [print_int, print_code_pointer]],
-            'phys': [[parse_int, parse_int], [print_int, print_int]],
+            # 'trig': [[parse_int, parse_code_pointer], [print_int, print_code_pointer]],
+            # 'phys': [[parse_int, parse_int], [print_int, print_int]],
             'end': [[], []]}
 
 

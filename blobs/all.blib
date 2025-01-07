@@ -1,0 +1,7 @@
+# all.blib - All of the predefined scenes.
+
+scenes common
+scenes dots
+scenes misc
+
+# EndFile: all.blib

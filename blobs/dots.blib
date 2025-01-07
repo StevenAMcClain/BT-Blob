@@ -1,6 +1,6 @@
 # dots.blib -- Scenes made of dots.
 
-:scen all blue                                                          # 5
+:scen all blueish                                                          # 5
     0.7 0.5 1.0   # All (S0..S18)
     end all       # all items repeated for rest of string.
 

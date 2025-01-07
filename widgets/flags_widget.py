@@ -31,10 +31,10 @@ class FlagWidget(ttk.Frame):
         i = 1
         c = 15
         for v in self.flags:
-            cb = ttk.Checkbutton(self, variable=v, onvalue=i, offvalue=0, command=self.ckeks_event, takefocus=False,
+            cb = ttk.Checkbutton(self, variable=v, onvalue=i, offvalue=0, command=self.checks_event, takefocus=False,
                                  width=0)
             cb.grid(row=0, column=c, sticky=tk.E)
-            self.cheks.extend([cb])
+            self.cheks.append(cb)
             i = i << 1
             c = c - 1
 
@@ -49,14 +49,22 @@ class FlagWidget(ttk.Frame):
         for f in self.flags:
             f.set(value=m if val & m else 0)
             m = m << 1
+        self.checks_event()
 
-    def ckeks_event(self):
+    def set_flags_enabled(self, val):
+        m = 1
+        for chk in self.cheks:
+            chk.config(state=tk.NORMAL if val & m else tk.DISABLED)
+            m = m << 1
+        self.checks_event()
+
+    def checks_event(self):
         self.event_generate("<<Flags>>", when="tail")
 
     def button_event(self, button_label):
         print(f"Got button event: {button_label}")
         match button_label:
-            case '*':
+            case 'X':
                 self.set_flags_value(255)
             case '+':
                 self.set_flags_value(self.old_value)

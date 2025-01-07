@@ -1,8 +1,6 @@
 # File: test-shift.blob   -- Blob script to test shift and rotate.
 
-    leds 19
-
-include scenes
+scenes all
 
 # program starts here.
 black:
@@ -68,13 +66,13 @@ show_rgb:
     scen rgb
     end
 
-trig 1 a1
-trig 2 a2
-trig 3 a3
-trig 4 show_test
-trig 5 show_colorful
-trig 6 show_rgb
-trig 7 xxx
-trig 8 a8
+#trig 1 a1
+#trig 2 a2
+#trig 3 a3
+#trig 4 show_test
+#trig 5 show_colorful
+#trig 6 show_rgb
+#trig 7 xxx
+#trig 8 a8
 
 # EndFile: test-shift.blob

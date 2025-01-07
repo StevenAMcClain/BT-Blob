@@ -1,6 +1,6 @@
 # A comment
 
-include scenes.blob
+	scenes all
 
 	scen 0
 xxx: # A comment

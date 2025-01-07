@@ -14,7 +14,8 @@ FLAG_SKIP = 0xFC
 MAX_SKIP_VAL = 250
 
 
-def parse_scene_pointer(context, arg="") -> int:
+def parse_scene_pointer(context: Context, arg_types: [int], arg="") -> int:
+    arg_types.append(' ')
     output = context.output
     if only_int_digits(arg):
         return int(arg)
@@ -35,7 +36,7 @@ def parse_scene_pointer(context, arg="") -> int:
                     scene = scenetab[arg]
                     return scene[SceneTable.idx_idx]
 
-    output(f"*** Unknown scene name '{arg}'")
+    context.error(f"*** Unknown scene name '{arg}'")
     return 3 << 33
 
 
@@ -61,11 +62,11 @@ class SceneTable:
         self.scenetab = {}
         self.last_added = None
 
-    def add(self, output, name: str, pos: str) -> bool:
+    def add(self, context: Context, name: str, pos: str) -> bool:
         """
         add a new scene (with name and position).
-        :param output: function to write output
-        :type output: function taking one string
+        :param context: items used while parsing
+        :type context: Context
         :param name: name of new scene
         :type name: str
         :param pos: position in file.
@@ -75,7 +76,7 @@ class SceneTable:
         """
         if name in self.scenetab:
             spos = self.scenetab[name][self.pos_idx]
-            output(f"*** Scene '{name}' is already defined here '{spos}'.")
+            context.error(f"*** Scene '{name}' is already defined here '{spos}'.")
             return False
         else:
             self.scenetab[name] = [self.idx, [], pos]
@@ -102,7 +103,6 @@ class SceneTable:
         return blob
 
     def pack_scenes(self, ctx: Context) -> [int]:
-        output = ctx.output
         blob = []
         for scene_name in self.scenetab:
             scene = self.scenetab[scene_name]
@@ -114,24 +114,24 @@ class SceneTable:
                     if 0 <= val <= MAX_SKIP_VAL:
                         # output(f"Handle skip {val}")
                         v = pack_four(FLAG_SKIP, val, 0, 0)
-                        blob.extend([v])
+                        blob.append(v)
                     else:
-                        output(f"*** Skipval({val}) must be >=0 and <={MAX_SKIP_VAL}.")
+                        ctx.error(f"*** Skipval({val}) must be >=0 and <={MAX_SKIP_VAL}.")
                 elif item in end_words:
                     x = 255 - end_words.index(item)
                     v = pack_four(x, 0, 0, 0)
-                    blob.extend([v])
+                    blob.append(v)
                 else:
                     if len(item) >= 3:
                         f = 0 if len(item) == 3 else int(item[3])
                         if f < 0 or f > 250:
-                            output(f"*** pack: bad multiplier (must be 0->250) {f} in {scene_name}, bad {item}")
+                            ctx.error(f"*** pack: bad multiplier (must be 0->250) {f} in {scene_name}, bad {item}")
                             return None
                         else:
                             v = pack_four(f, int(item[0] * 255), int(item[1] * 255), int(item[2] * 255))
-                            blob.extend([v])
+                            blob.append(v)
                     else:
-                        output(f"*** pack: {scene_name}, bad {item}")
+                        ctx.error(f"*** pack: {scene_name}, bad {item}")
                         return None
         # print(f"scene_blob: {blob}")
         return blob
@@ -141,59 +141,62 @@ def add_scene(context, scene_name):
     return context.scenetab.add(context.output, scene_name, context.pos())
 
 
-def parse_scene(context, spl):
-    def end_parse_scene():
-        v = ' '.join(spl[1:])
-        # print(f"end_parse_scene: {v}")
-        if spl[0] == 'skip':
-            context.scenetab.extend_last_added(['skip', v])
-        elif spl[0] == 'end':
-            if not v:
-                v = 'end'
-            context.scenetab.extend_last_added(v)
-            context.parser = None
-
+def parse_scene(context, spl) -> bool:
+    ext_last = context.scenetab.extend_last_added
+    result = True
     # print("parse_scene:")
-    if spl[0] in ['end', 'skip']:
-        end_parse_scene()
+    # if spl[0] in ['end', 'skip']:
+    v = ' '.join(spl[1:])
+    if not v:
+        ext_last('end')
+        context.parser = None
+    elif spl[0] == 'skip':
+        ext_last(['skip', v])
+    elif spl[0] == 'end':
+        ext_last(v if v in ['all', 'last'] else 'end')
+        context.parser = None
     elif spl[0] == ':scen':
-        end_parse_scene()
-        scene_name = ' '.join(spl[1:])
-        context.parser = parse_scene if add_scene(context, scene_name) else None
+        ext_last('end')
+        result = False
+        # scene_name = ' '.join(spl[1:])
+        # context.parser = parse_scene if add_scene(context, scene_name) else None
     else:
         scene_line = [float(x) for x in spl]
         # print(f"scene_line: {scene_line}")
-        context.scenetab.extend_last_added(scene_line)
+        ext_last(scene_line)
+    return result
 
 
-def start_parse_scene(context, scene_name):
-    if add_scene(context, scene_name):
-        context.parser = parse_scene
+# def start_parse_scene(context, scene_name):
+#     if add_scene(context, scene_name):
+#         context.parser = parse_scene
 
 
-def read_scene_file(output, filename: str) -> SceneTable:
+def read_scene_file(ctx: Context, filename: str) -> SceneTable:
     """
     read a scene library file
-    :param output: function for writing messages.
-    :type output: function that takes a string
+    :param ctx: context for parsing.
+    :type ctx: Context
     :param filename: name of file to read
     :type filename: str
-    :return: updated context.
-    :rtype: none
+    :return: scene table
+    :rtype: SceneTable
     """
+
+    filename = blib_filename(filename)
+
+    output = ctx.output
     output(f"read_scene_file: filename = '{filename}'")
 
     with (open(filename) as file):
-        context = Context()
-        context.output = output
-        context.scenetab = SceneTable()
-        context.filename = filename
-        context.parser = parse_scene
-        context.strindx = StrindX()
+        old_filename = ctx.filename
+        old_line_count = ctx.line_count
+        ctx.filename = filename
+        ctx.line_count = 0
 
         lines = file.readlines()
         for line in lines:
-            context.line_count += 1
+            ctx.line_count += 1
             blob_line = strip_comments(line)
             if blob_line:
                 split_line = blob_line.split()
@@ -201,31 +204,42 @@ def read_scene_file(output, filename: str) -> SceneTable:
                 if word[0] == ':':
                     cmd = word[1:]
                     if cmd == 'scen':
+                        if ctx.parser == parse_scene:
+                            ctx.scenetab.extend_last_added('end')   # add missing end.
+
                         # print(f"start_parse_scene: {spl}")
                         scene_name = ' '.join(split_line[1:])
-                        if add_scene(context, scene_name):
+                        if add_scene(ctx, scene_name):
                             # print(f"add scene {scene_name}")
-                            context.parser = parse_scene
+                            ctx.parser = parse_scene
                         else:
-                            output(f"read_scene_file: can't add scene {scene_name}")
+                            ctx.error(f"*** read_scene_file: can't add scene {scene_name}")
                     else:
-                        output(f"read_scene_file: bad command {cmd}")
+                        ctx.error(f"*** read_scene_file: bad command {cmd}")
+                elif word == 'scenes':
+                    read_scene_file(ctx, split_line[1])
+                elif ctx.parser:
+                    ctx.parser(ctx, split_line)
                 else:
-                    if context.parser:
-                        context.parser(context, split_line)
-                    else:
-                        output(f"read_scene_file: skipping {filename}:{context.line_count}")
-        return context.scenetab
+                    ctx.error(f"read_scene_file: skipping {filename}:{ctx.line_count}")
+    ctx.filename = old_filename
+    ctx.line_count = old_line_count
+
+    return ctx.scenetab
 
 
 def read_scene_lib(output, libname) -> SceneTable:
-    return read_scene_file(output, blib_filename(libname))
+    context = Context()
+    context.output = output
+    context.scenetab = SceneTable()
+    context.parser = parse_scene
+    context.strindx = StrindX()
+    return read_scene_file(context, libname)
 
 
 __all__ = [parse_scene_pointer, print_scene_pointer,
            SceneTable,
            add_scene,
-           read_scene_lib,
-           read_scene_file]
+           read_scene_lib]
 
 # EndFile: scenereader.py
