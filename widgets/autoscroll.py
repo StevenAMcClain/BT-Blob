@@ -24,17 +24,22 @@ class AutoScroll:
         #  scrolling is not supported. 5/7/14.
         global vsb
         try:
+            # noinspection PyUnresolvedReferences
             vsb = ttk.Scrollbar(master, orient='vertical', command=self.yview)
         except:
             print("autoscroll: vertical exception")
             # pass
+        # noinspection PyUnresolvedReferences
         hsb = ttk.Scrollbar(master, orient='horizontal', command=self.xview)
         try:
+            # noinspection PyUnresolvedReferences
             self.configure(yscrollcommand=self._autoscroll(vsb))
         except:
             print("autoscroll: horizontal exception")
             # pass
+        # noinspection PyUnresolvedReferences
         self.configure(xscrollcommand=self._autoscroll(hsb))
+        # noinspection PyUnresolvedReferences
         self.grid(column=0, row=0, sticky='nsew')
         try:
             vsb.grid(column=1, row=0, sticky='ns')
@@ -65,6 +70,7 @@ class AutoScroll:
         return wrapped
 
     def __str__(self):
+        # noinspection PyUnresolvedReferences
         return str(self.master)
 
 

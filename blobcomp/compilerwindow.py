@@ -19,16 +19,30 @@ from blobcomp.unpack import unpack_blob, Unpacker
 BUTTON_WIDTH = 7
 
 
-class Compiler(tk.Toplevel):
+def do_compile(unpacker: Unpacker, blob_name, force_compile=False) -> bool:
+    unpacker.clear_all_tabs()
+    unpacker.hide_tabs()
+    unpacker.output_writer(f"Compile '{blob_name}'\n")
+
+    if make_blob(unpacker.output_writer, blob_name, force=force_compile):
+        blob = get_blob_file(blob_name)
+        if blob:
+            unpacker.output_writer(f"Build Successful: total size={len(blob)} bytes\n"
+                                   f"----------------------------------------------")
+            unpack_blob(unpacker, blob)
+            unpacker.show_tabs()
+            return True
+        else:
+            unpacker.output_writer("*** after compile: no blob!")
+    return False
+
+
+class CompilerWindow(tk.Toplevel):
 
     def __init__(self, config: cfg.Config):
         super().__init__()
 
-        opened = config.get('compiler_opened', False)
-        if opened:
-            self.show()
-        else:
-            self.hide()
+        self.config = config
 
         # self.overrideredirect(1)      # Frameless window.
         geometry = config.get('compiler_geometry', '208x378+0+0')
@@ -56,7 +70,7 @@ class Compiler(tk.Toplevel):
                                          width=BUTTON_WIDTH * 2)
         self.unpacker = Unpacker(self)
 
-        # Layout
+    # Layout
         row = 1
         self.filename_label.grid(row=row, column=0, sticky=tk.W)
         self.filename_button.grid(row=row, column=1, sticky=tk.W)
@@ -69,7 +83,13 @@ class Compiler(tk.Toplevel):
         self.rowconfigure(2, weight=2)
         self.columnconfigure(2, weight=1)
 
-    # add event handlers.
+        opened = config.get('compiler_opened', False)
+        if opened:
+            self.show()
+        else:
+            self.hide()
+
+    # Event Handlers.
         self.protocol('WM_DELETE_WINDOW', self.on_closing_window)
         self.filename_entry.bind('<Return>', self.do_compile_button)
 
@@ -82,7 +102,8 @@ class Compiler(tk.Toplevel):
         self.withdraw()     # hide window
 
     def on_closing_window(self):
-        # print("CLOSE UNPACK WINDOW")
+        print("CompilerWindow:on_closing_window")
+        self.event_generate('<<close_window>>')
         self.hide()
 
     def select_blob_name_button_event(self):
@@ -97,29 +118,33 @@ class Compiler(tk.Toplevel):
             self.blob_name_var.set(name)
 
     def do_compile_button(self, _=None):
-        self.unpacker.clear_all_tabs()
-        self.unpacker.hide_tabs()
         blob_name = self.blob_name_var.get()
-        self.unpacker.output_writer(f"Compile '{blob_name}'\n")
+        do_compile(self.unpacker, blob_name, True)
 
-        if make_blob(self.unpacker.output_writer, blob_name, force=True):
-            blob = get_blob_file(blob_name)
-            if blob:
-                self.unpacker.output_writer(f"Build Successful: total size={len(blob)} bytes\n"
-                                            f"----------------------------------------------")
-                unpack_blob(self.unpacker, blob)
-                self.unpacker.show_tabs()
-            else:
-                self.unpacker.output_writer("*** after compile: no blob!")
+        # self.unpacker.clear_all_tabs()
+        # self.unpacker.hide_tabs()
+        # blob_name = self.blob_name_var.get()
+        # self.unpacker.output_writer(f"Compile '{blob_name}'\n")
+        #
+        # if make_blob(self.unpacker.output_writer, blob_name, force=True):
+        #     blob = get_blob_file(blob_name)
+        #     if blob:
+        #         self.unpacker.output_writer(f"Build Successful: total size={len(blob)} bytes\n"
+        #                                     f"----------------------------------------------")
+        #         unpack_blob(self.unpacker, blob)
+        #         self.unpacker.show_tabs()
+        #     else:
+        #         self.unpacker.output_writer("*** after compile: no blob!")
 
-    def save_config(self, config):
+    def save_config(self):
 
         def save_geometry(name, item):
             geometry = item.geometry()
             print(f"save_geometry[{name}]: {geometry}")
             config.set(f'{name}_geometry', geometry)
 
-        print("BTBlob: on_closing")
+        print("Compiler: save_config")
+        config = self.config
         config.set('blob_name', self.blob_name_var.get())
         save_geometry('compiler', self)
         # config.save()  # Save configuration

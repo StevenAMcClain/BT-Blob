@@ -6,20 +6,28 @@
 :scen all white                                                         # 2
     1.0 1.0 1.0   # All (S0..S18)
     end all       # all items repeated for rest of string.
-:scen all red                                                           # 3
+:scen all red dim                                                       # 3
+    0.004 0.0 0.0   # All (S0..S18)
+    end all       # all items repeated for rest of string.
+:scen all red                                                           # 4
     1.0 0.0 0.0   # All (S0..S18)
     end all       # all items repeated for rest of string.
-:scen all green                                                         # 4
+:scen all green                                                         # 5
     0.0 1.0 0.0   # All (S0..S18)
     end all       # all items repeated for rest of string.
-:scen all blue                                                          # 5
+:scen all blue                                                          # 6
     0.0 0.0 1.0   # All (S0..S18)
     end all       # all items repeated for rest of string.
-:scen rgb                                                               # 9
+:scen rgb                                                               # 7
     1.0 0.0 0.0   # S0
     0.0 1.0 0.0   # S1
     0.0 0.0 1.0   # S2
     end all
+:scen triple
+    1.0 0.0 0.0 3
+    0.0 1.0 0.0 3
+    0.0 0.0 1.0 3
+    end all 
 
 
 # End - common.blib

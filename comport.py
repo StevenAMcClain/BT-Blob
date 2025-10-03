@@ -3,36 +3,50 @@
 import serial
 # import serial.tools.list_ports as lp
 
-# import threading
-# import time
+from comdevice import ComDevice
 
 
-class ComPort:
+class ComPort(ComDevice):
 
     def try_open(self):
         print(f"Opening comm port '{self.port_name}'")
         try:
-            self.port = serial.Serial(self.port_name, baudrate=115200)
+            self.serial_port = serial.Serial(self.port_name, baudrate=115200)
         except Exception as e:
-            print(f"*** ComPort error : can't open {self.port_name} {e}")
+            self.last_error = f"can't open {self.port_name} {e}"
+            print(f"*** ComPort error : {self.last_error}")
         else:
             print("open comm else.")
 
     def close(self):
-        self.port = None
+        self.serial_port = None
 
-    def __init__(self, config, port_name):  # , open_console=False):
-        self.port = None
+    def __init__(self, config, port_name):
+        self.serial_port = None
         self.port_name = port_name
         self.try_open()
+        self.last_error = ''
 
     def send(self, data: bytes):
-        if self.port:
-            self.port.write(data)
-            self.port.flushOutput()
+        if self.serial_port:
+            self.serial_port.write(data)
+            self.serial_port.flushOutput()
+
+    def recv(self):
+        port = self.serial_port
+        try:
+            bytes_ready = port.in_waiting
+            if bytes_ready:
+                buff = port.read(size=bytes_ready)
+                return buff
+        except Exception as e:
+            print(f"comport.get: EXCEPTION {e}")
+            self.close()
+        finally:
+            pass
 
     def get_config_str(self) -> str:
-        return self.port_name + str(self.port.get_settings())
+        return self.port_name + str(self.serial_port.get_settings())
 
 # EndFile: comport.py
 

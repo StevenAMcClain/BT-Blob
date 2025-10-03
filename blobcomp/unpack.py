@@ -12,36 +12,49 @@ from blobcomp.parserutils import pack_int, unpack_four
 
 from blobcomp.buildblob import __version__, HEADER_SIZE
 
+from blobcomp.varstab import bytes_to_float, var_type_to_str, internal_list_idx_map, var_type_mask,\
+                             VAR_TYPE_INT, VAR_TYPE_UINT, VAR_TYPE_LONG, VAR_TYPE_FLOAT, VAR_TYPE_DOUBLE
+
 BLOB_VERSION = __version__    # b'0.2b'
+
+SCENE_REC_SIZE = 2
+SYM_REC_SIZE = 2
+TRIG_REC_SIZE = 2
+VAR_REC_SIZE = 4
+VSTR_REC_SIZE = 3
+
+
+def print_ascii(x):
+    result = ""
+    ub = x.to_bytes(4, 'little')
+    for xx in ub:
+        sx = chr(xx)
+        if sx.isprintable():
+            result += sx
+        else:
+            result += '.'
+    return result
 
 
 def empty_count(_) -> str:
     return ""
 
 
-def scene_count(n: int) -> str:
-    return f" #[{int(n / 2)}]"
-
-
-def symtab_count(n: int) -> str:
-    return f" #[{int(n / 2)}]"
-
-
-def trig_count(n: int) -> str:
-    return f" #[{int(n / 2)}]"
+def record_count(n: int, d) -> str:
+    return f" #[{int(n / d)}]"
 
 
 hlist = {
     "blobname": (0, empty_count),
     "phystrs": (1, empty_count),
     "strindx": (3, empty_count),
-    "varstab": (5, symtab_count),
-    "symtab": (7, symtab_count),
+    "varstab": (5, record_count, VAR_REC_SIZE),
+    "symtab": (7, record_count, SYM_REC_SIZE),
     "vstr_idx": (9, empty_count),
-    "vstr_arr": (11, empty_count),
-    "scn_idx": (13, scene_count),
+    "vstr_arr": (11, record_count, VSTR_REC_SIZE),
+    "scn_idx": (13, record_count, SCENE_REC_SIZE),
     "scn_arr": (15, empty_count),
-    "triggers": (17, trig_count),
+    "triggers": (17, record_count, TRIG_REC_SIZE),
     "program": (19, empty_count),
 }
 
@@ -150,8 +163,8 @@ def disassemble(ctx: Context, blob_ints):
         cmd = blob_ints[idx] & Cmd.cmd_mask
         flags = blob_ints[idx] & ~Cmd.cmd_mask
 
-        if cmd in Cmd.cmdidx:
-            name = Cmd.cmdidx[cmd]
+        if cmd in Cmd.cmd_idx:
+            name = Cmd.cmd_idx[cmd]
             idx += 1
             args = printer(name)
             zzz = 0
@@ -161,7 +174,7 @@ def disassemble(ctx: Context, blob_ints):
 
             z = 2 - zzz
             while z > 0:
-                ostr = ostr + f"         "
+                ostr = ostr + "         "
                 z = z - 1
 
             ostr = ostr + f"\t   {name}\t"
@@ -173,19 +186,34 @@ def disassemble(ctx: Context, blob_ints):
                     if idx >= len(blob_ints):
                         break
             else:
+                def get_var_name(var_idx) -> str:
+                    if var_idx >= 1000:
+                        if var_idx in internal_list_idx_map:
+                            return f"{{{internal_list_idx_map[var_idx]}}}"
+                    else:
+                        varstab = ctx.varstab
+                        i = 0
+                        while i < len(varstab):
+                            if varstab[i + 1] == var_idx:
+                                var_name_idx = varstab[i]
+                                if var_name_idx:
+                                    var_name = unpack_strindx_string(ctx.strindx, var_name_idx)
+                                    return f"{{{var_name}}} "
+                            i += VAR_REC_SIZE
+                    return "{BADVAR}"
+
                 def dump_arg():
                     if is_var:
-                        var_idx = blob_ints[idx] - 1
-                        var_name_idx = ctx.varstab[var_idx * 2]
-                        var_name = unpack_strindx_string(ctx.strindx, var_name_idx)
-                        return '{' + f"{var_name}" + '} '
+                        # var_idx = blob_ints[idx] - 1
+                        var_idx = blob_ints[idx]
+                        return get_var_name(var_idx)
                     else:
                         return f"{arg(ctx, blob_ints[idx])} "
 
                 if len(args) >= 1:
                     arg = args[0]
                     is_var = flags & Cmd.arg1_is_variable
-                    ostr = ostr + dump_arg()
+                    ostr += dump_arg()
                     idx += 1
                     if idx >= len(blob_ints):
                         break
@@ -193,7 +221,7 @@ def disassemble(ctx: Context, blob_ints):
                 if len(args) >= 2:
                     arg = args[1]
                     is_var = flags & Cmd.arg2_is_variable
-                    ostr = ostr + dump_arg()
+                    ostr += dump_arg()
                     idx += 1
                     if idx >= len(blob_ints):
                         break
@@ -248,25 +276,33 @@ def unpack_blob(unpacker, blob) -> (Context, [str], [str]):
             # print(f"checksum is {check}")
             return pack_int(check)
 
+        # def decode_bytes(b):
+        #     pairs = [b[i:i + 2] for i in range(0, len(b), 2)]
+        #     return [chr(int(r.decode('utf-8'), 16)) for r in pairs]
+
+        # blob_cookie = decode_bytes(blob[:4])
         blob_cookie = blob[:4]
         if blob_cookie == b'BLOB':
-            blob_version = blob[4:8]
-            if blob_version.decode("utf-8") == BLOB_VERSION:
+            # blob_version = decode_bytes(blob[4:8])
+            blob_version = blob[4:8].decode("utf-8")
+            # if blob_version.decode("utf-8") == BLOB_VERSION:
+            if blob_version == BLOB_VERSION:
                 blob_length = unpack_uint32(blob[8:12]) * 4
-                body_length = len(blob[12:]) - 4
-                if blob_length >= body_length:
-                    if blob_length > body_length:
-                        xs = body_length-blob_length
+                blob_checksum = unpack_uint32(blob[12:16])
+                actual_length = len(blob[16:])
+                if actual_length >= blob_length:
+                    if actual_length > blob_length:
+                        xs = actual_length - blob_length
                         print(f"*** Excess chars {xs} '{blob[-xs:]}'")
-                    body = blob[12:-4]
-                    blob_checksum = unpack_uint32(blob[-4:])
+                    body = blob[16:]
                     calc_checksum = checksum()
                     if blob_checksum == calc_checksum:
-                        bv = blob_version.decode('utf-8')
-                        output(f"BLOB: Vers={bv}, body={body_length}, check=0x{blob_checksum:08X}[{blob_checksum}]\n")
+                        # bv = blob_version.decode('utf-8')
+                        bv = blob_version
+                        output(f"BLOB: Vers={bv}, body={actual_length}, check=0x{blob_checksum:08X}[{blob_checksum}]\n")
                         return True
                     else: err = f"*** Bad Checksum: expected '{blob_checksum}' got '{calc_checksum}'"
-                else: err = f"*** Bad Body Length: expected '{blob_length}' got '{body_length}'"
+                else: err = f"*** Bad Body Length: expected '{blob_length}' got '{actual_length}'"
             else: err = f"*** Bad Version: expected '{BLOB_VERSION}' got '{blob_version}'"
         else: err = f"*** Bad Cookie: expected 'BLOB' got '{blob_cookie}'"
         output(err)
@@ -281,33 +317,44 @@ def unpack_blob(unpacker, blob) -> (Context, [str], [str]):
 
         for item in hlist:
             if item != 'blobname':
-                i = hlist[item][0]
-                c = hlist[item][1](header[i + 1])
+                if len(hlist[item]) == 2:
+                    i, f = hlist[item]
+                    c = f(header[i + 1])
+                else:
+                    i, f, n = hlist[item]
+                    c = f(header[i + 1], n)
+
                 pad = ' ' * (12 - len(item))
                 tab_output(f" {item}:{pad}start = {header[i + 0]}, size = {header[i + 1]}{c}")
 
-        output(f"PhyStrs: {header[hlist['phystrs'][0] + 1]}.")
+        # output(f"PhyStrs: {header[hlist['phystrs'][0] + 1]}.")
+        output(f"PhyStrs: {header[hlist['phystrs'][0]]}.")
         output(f"Strings: {header[hlist['strindx'][0] + 1]} bytes.")
-        output(f"Variables: {int(header[hlist['varstab'][0] + 1] / 2)}.")
-        output(f"Symbols: {int(header[hlist['symtab'][0] + 1] / 2)}.")
-        output(f"VStrings: {int(header[hlist['vstr_idx'][0] + 1] / 3)}.")
-        output(f"Scenes: {int(header[hlist['scn_idx'][0] + 1] / 2)}.")
-        output(f"Triggers: {int(header[hlist['triggers'][0] + 1] / 2)}.")
-        output(f"Program: {header[hlist['program'][0] + 1]} bytes.")
+        output(f"Variables: {int(header[hlist['varstab'][0] + 1] / VAR_REC_SIZE)}.")
+        output(f"Symbols: {int(header[hlist['symtab'][0] + 1] / SYM_REC_SIZE)}.")
+        output(f"VStrings: {int(header[hlist['vstr_idx'][0] + 1] / VSTR_REC_SIZE)}.")
+        output(f"Scenes: {int(header[hlist['scn_idx'][0] + 1] / SCENE_REC_SIZE)}.")
+        output(f"Triggers: {int(header[hlist['triggers'][0] + 1] / TRIG_REC_SIZE)}.")
+        output(f"Program: {header[hlist['program'][0] + 1]} uint32_t.")
         return header
 
     def unpack_phystrs(header: [int]):
         tab_output = tabs['phystrs']
+        tab_output('')
         hidx = hlist['phystrs'][0]
         start = header[hidx] * 4
         size = header[hidx + 1]
         phystrs = unpack_bytes(blob_body[start:], size)
-        i = 0
-        while i < size:
-            pstr = phystrs[i]
-            nled = phystrs[i + 1]
-            tab_output(f"{int(1 + (i / 2))})  {pstr=}, {nled=}")
-            i = i + 2
+        num_phys = phystrs[0]
+        i = 1
+        total_num_leds = 0
+        while i <= num_phys:
+            num_leds = phystrs[i]
+            total_num_leds = total_num_leds + num_leds
+            tab_output(f" phy {i} has {num_leds} leds.")
+            i = i + 1
+        tab_output('')
+        tab_output(f"Total: {total_num_leds} leds.")
         return phystrs
 
     def unpack_strindx(header: [int]):
@@ -321,26 +368,46 @@ def unpack_blob(unpacker, blob) -> (Context, [str], [str]):
         i = 1
         idx = 1
         for item in xspl:
-            tab_output(f" {i})  idx = {idx}, val = {item}")
+            s = item.decode('utf-8')
+            tab_output(f" {idx}) '{s}'")
             idx = idx + len(item)
             idx = idx + (3 - idx % 4)
             i = i + 1
         return strx
 
     def unpack_varstab(header: [int], stdx):
+        def dump_varstab(title: str, is_local: bool):
+            tab_output(title)
+            i = 0
+            for _ in range(num_vars):
+                idx = vtab[i + 1]
+                if (is_local and idx < 100) or (not is_local and idx >= 100):
+                    varname = unpack_strindx_string(stdx, vtab[i])
+                    var_type = vtab[i + 2]
+                    var_type_name = var_type_to_str(var_type)
+                    var_type_type = var_type & 0xFFFF
+
+                    val = vtab[i + 3]                         # int
+                    if var_type_type == VAR_TYPE_UINT:        # uint
+                        if val:
+                            val = val - (1 << 32)
+                    elif var_type_type == VAR_TYPE_FLOAT:     # float
+                        val = bytes_to_float(val)
+
+                    idx &= var_type_mask
+                    tab_output(f"{idx}) {varname} <{var_type_name}> {val}")
+
+                i = i + VAR_REC_SIZE
+
         tab_output = tabs['varstab']
         hidx = hlist['varstab'][0]
         start = header[hidx] * 4
         size = header[hidx + 1]
         vars_bytes = blob_body[start:start + (size * 4)]
         vtab = unpack_bytes(vars_bytes, size)
-        i = 0
-        n = int(len(vtab) / 2)
-        for _ in range(n):
-            varname = unpack_strindx_string(stdx, vtab[i])
-            val = vtab[i + 1]
-            tab_output(f"{int(1 + (i / 2))})  {varname} {val}")
-            i = i + 2
+        num_vars = int(len(vtab) / VAR_REC_SIZE)
+        dump_varstab("Local Variables:", True)
+        dump_varstab("\nGlobal Variables:", False)
         return vtab
 
     def unpack_symtab(header: [int], stdx) -> [int]:
@@ -353,10 +420,10 @@ def unpack_blob(unpacker, blob) -> (Context, [str], [str]):
         symbol_table = SymbolTable()
         i = 0
         for _ in range(int(size / 2)):
-            symname = unpack_strindx_string(stdx, symt[i])
+            sym_name = unpack_strindx_string(stdx, symt[i])
             val = symt[i + 1]
-            tab_output(f"{int(1 + (i / 2))})   name = '{symname}'[{symt[i]}], val = {val}")
-            symbol_table.add(context, symname, val, "blob")
+            tab_output(f"{int(1 + (i / 2))})   name = '{sym_name}'[{symt[i]}], val = {val}")
+            symbol_table.add(context, sym_name, val, "blob")
             i = i + 2
         return symbol_table
 
@@ -458,16 +525,16 @@ def unpack_blob(unpacker, blob) -> (Context, [str], [str]):
         start = header[hidx] * 4
         size = header[hidx + 1]
         triggers = unpack_bytes(blob_body[start:], size)
-        trigger_name_list = []
+        trigger_names = []
         i = 0
         while i < size:
             key = triggers[i]
             val = triggers[i + 1]
             stv = symt.match_value(val)
-            trigger_name_list.append([stv])
+            trigger_names.append([stv])
             tab_output(f"{int(1 + (i / 2))})  {key=}, {val=} '{stv}'")
             i = i + 2
-        return triggers, trigger_name_list
+        return triggers, trigger_names
 
     def unpack_disassemble(header: [int], ctx: Context):
         hidx = hlist['program'][0]
@@ -488,11 +555,14 @@ def unpack_blob(unpacker, blob) -> (Context, [str], [str]):
             s = f"{i:08X}:"
             for x in item:
                 s = s + f"\t{x:08X}"
+            s = s + "\t\t"
+            for x in item:
+                s = s + print_ascii(x)
             tab_output(s)
 
 # ------------------------------------ Starts here!
     if unpack_blob_front():
-        blob_body = blob[12:-4]
+        blob_body = blob[16:]
         head = unpack_header(blob_body)
         if head:
             context = Context()
@@ -541,23 +611,20 @@ class UnpackWindow:
 
 def process_blob_rxbuff(buff, unpacker) -> (Context, [], []):
     if len(buff):
-        front = buff[0][:8]
-        if front == b'BLOB0.2c':
-            rest = buff[0][8:]
-            out = [(rest[i:i + 2]) for i in range(0, len(rest), 2)]
-            out2 = [int(x, 16) for x in out]
-            lenb = (int(len(out2) / 4)).to_bytes(4, 'little')
-            chek = sum(out2)
-            out2b = front + lenb + bytes(out2) + chek.to_bytes(4, 'little')
-            unpacker.clear_all_tabs()
-            upctx, scene_names, trigger_names = unpack_blob(unpacker, out2b)
-            if upctx:
-                unpacker.show_tabs()
-            # print(out2b)
-            return upctx, scene_names, trigger_names
-        else:
+        if buff == b'<<NONE>>\n':
             output = unpacker.writers['output']
-            output(f"Invalid front: expected b'BLOB0.2c', got '{front}'")
+            output(f"No blob to process!")
+        else:
+            front = buff[:8]
+            if front == b'BLOB0.2d':
+                upctx, scene_names, trigger_names = unpack_blob(unpacker, buff)
+                if upctx:
+                    unpacker.show_tabs()
+                # print(out2b)
+                return upctx, scene_names, trigger_names
+            else:
+                output = unpacker.writers['output']
+                output(f"GET BLOB: expected b'BLOB0.2d', got '{front}'")
     return None, [], []
     # bytes(flatten(buff))
     # print("here")

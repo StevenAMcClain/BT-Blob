@@ -1,4 +1,4 @@
-""" scenereader - read a file into a scene library """
+""" File: scene_reader - read a file into a scene library """
 __author__ = "Steven A. McClain"
 __version__ = "0.1a"
 
@@ -116,7 +116,7 @@ class SceneTable:
                         v = pack_four(FLAG_SKIP, val, 0, 0)
                         blob.append(v)
                     else:
-                        ctx.error(f"*** Skipval({val}) must be >=0 and <={MAX_SKIP_VAL}.")
+                        ctx.error(f"*** Skip val({val}) must be >=0 and <={MAX_SKIP_VAL}.")
                 elif item in end_words:
                     x = 255 - end_words.index(item)
                     v = pack_four(x, 0, 0, 0)
@@ -242,4 +242,4 @@ __all__ = [parse_scene_pointer, print_scene_pointer,
            add_scene,
            read_scene_lib]
 
-# EndFile: scenereader.py
+# EndFile: scene_reader.py

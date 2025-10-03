@@ -2,9 +2,6 @@
 __author__ = "Steven A. McClain"
 __version__ = "0.1a"
 
-# from scenereader import SceneTable
-# from symboltable import SymbolTable
-
 
 class Context:
     def __init__(self):
@@ -38,7 +35,7 @@ class Context:
 
     def error(self, msg, end='\n'):
         self.error_count = self.error_count + 1
-        self.output(msg, end)
+        self.output(msg + '\n    ' + self.pos(), end)
 
 
 __all__ = [Context]

@@ -1,6 +1,6 @@
-""" blob builder - turn blob text file into binary blob file """
+""" File: build_blob - turn blob text file into binary blob file """
 __author__ = "Steven A. McClain"
-__version__ = "0.2c"  # This is the version that is stored in the blob file.
+__version__ = "0.2d"  # This is the version that is stored in the blob file.
 # __version__ Must only be 4 characters long.
 
 
@@ -65,20 +65,36 @@ def parse_command(context, split_line, blob_bytes) -> bool:
                 add_trigger(context, trig_num, trig_prog)
         elif cmd == 'phys':
             # print(f"set phys: {split_line}")
-            if len(split_line) >= 3:
-                a = parse_int(context, [], split_line[1])
-                b = parse_int(context, [], split_line[2])
-                context.phystrs.extend([a, b])
-        elif cmd == 'vari':
+            num_phy = len(split_line) - 1
+            phys = [num_phy]
+            if num_phy > 0:
+                for item in split_line[1:]:
+                    num = parse_int(context, [], item)
+                    phys.append(num)
+                print(f"PHYS: {phys}")
+                context.phystrs.extend(phys)
+        elif cmd == 'vari' or cmd == 'glob':
             # print(f"start_parse_scene: {spl}")
             # variable_name = ' '.join(split_line[1:])
+            is_local = cmd == 'vari'
             if len(split_line) >= 2:
                 variable_name = split_line[1]
-                if len(split_line) >= 3:
-                    val = int(split_line[2])
-                    context.varstab.add(variable_name, val)
+                if not context.varstab.find(variable_name):
+                    if len(split_line) >= 3:
+                        s = split_line[2]
+                        if '.' in s:
+                            val = float(s)
+                            context.varstab.add(variable_name, is_local, 'float', val)
+                        else:
+                            val = int(s)
+                            if any(x in s for x in ['+', '-']):
+                                context.varstab.add(variable_name, is_local, 'int', val)
+                            else:
+                                context.varstab.add(variable_name, is_local, 'uint', val)
+                    else:
+                        context.varstab.add(variable_name, is_local, 'uint', 0)
                 else:
-                    context.varstab.add(variable_name)
+                    context.error(f"*** :vari - duplicate variable name {{{variable_name}}}.")
             else:
                 context.error("*** :vari - expecting variable name.")
         else:
@@ -146,7 +162,7 @@ def parse_blob_file(context: Context, filename: str) -> [bytes]:
     output = context.output
     output(f"parse_blob_file: filename = '{filename}'")
     blob_bytes = []
-    csav = context.save()
+    ctx_save = context.save()
 
     context.filename = filename
     context.line_count = 0
@@ -175,7 +191,7 @@ def parse_blob_file(context: Context, filename: str) -> [bytes]:
                             if not parse_command(context, split_line, blob_bytes):
                                 errors += 1
 
-        context.restore(csav)
+        context.restore(ctx_save)
 
         if errors:
             return None
@@ -216,7 +232,7 @@ def do_compile(ctx: Context, blob_name: str) -> []:
             for b in to_bytes(blob_body):
                 chk += int(b)
             # print(f"checksum is {check}")
-            return [pack_int(chk)]
+            return pack_int(chk)
 
         blob_head = [name_stdx,
                      phys_start, phys_size,
@@ -234,7 +250,7 @@ def do_compile(ctx: Context, blob_name: str) -> []:
         blob_body = (blob_head + phys_blob + strindx + varstab_blob + symtab + vstring_index + vstring_array +
                      scene_index + scene_array + trig_blob + program_blob)
         check = checksum()
-        blob_front = ['BLOB', __version__, len(blob_body)] + blob_body + check
+        blob_front = ['BLOB', __version__, len(blob_body), check] + blob_body
 
         return blob_front
 
@@ -294,14 +310,14 @@ def do_compile(ctx: Context, blob_name: str) -> []:
 
 def make_blob(output, blob_name: str, force=False) -> bool:
     """
-    build a bbin for a blob if needed.
+    build a blob_bin for a blob if needed.
     :param output: function for writing messages.
     :type output: function that takes a string
     :param blob_name: base name for blob
     :type blob_name: str
     :param force: force a build. (default: False)
     :type force: bool
-    :return: bbin file is ready
+    :return: blob_bin file is ready
     :rtype: bool
     """
     infile_name = blob_filename(blob_name)
@@ -310,7 +326,7 @@ def make_blob(output, blob_name: str, force=False) -> bool:
     blob_time = path.getmtime(infile_name) if path.exists(infile_name) else ''
     if blob_time:
         outfile_time = path.getmtime(outfile_name) if path.exists(outfile_name) else ''
-        if not outfile_time or force or blob_time > outfile_time:
+        if (not outfile_time) or force or (blob_time > outfile_time):
             if not outfile_time:
                 output(f"make_blob: first time making '{outfile_name}'")
 
@@ -351,4 +367,4 @@ def get_blob_file(blob_name: str):
 __all__ = [make_blob]
 
 
-# EndFile: buildblob.py
+# EndFile: build_blob.py

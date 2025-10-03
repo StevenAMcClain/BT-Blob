@@ -1,10 +1,12 @@
 """ File: monitor.py --- opens a window to monitor a text stream """
 
+import queue
 import threading
 import time
 
 import tkinter as tk
 from tkinter.scrolledtext import ScrolledText
+from blobcomp.parserutils import flatten
 
 MAX_LINES = 100
 
@@ -25,6 +27,7 @@ class Monitor(tk.Frame):
         self.saved = []
 
         self.lock = threading.Lock()
+        self.queue = queue.Queue()
 
         self.text = ScrolledText(self, bg="black", fg="white")
 
@@ -60,6 +63,27 @@ class Monitor(tk.Frame):
         self.monitor_running = True
         self.show_input_thread_id.start()
 
+        self.winfo_toplevel().after(1000, self.watch_monitor)
+
+    def watch_monitor(self):
+        try:
+            msg = self.queue.get_nowait()
+            if msg and msg[0] == ord('"'):
+                print(f"watch_monitor: msg {msg=}")
+                self.write(msg[1:-1])
+            elif msg[0:2] == '<<':
+                print(f"watch_monitor: event {msg=}")
+                self.winfo_toplevel().event_generate(msg)
+            else:
+                print(f"watch_monitor: unknown '{msg=}'")
+        except Exception as e:
+            if type(e) != queue.Empty:
+                print(f"watch_monitor: {e=}")
+        finally:
+            self.is_changed = False
+            self.winfo_toplevel().after(50, self.watch_monitor)
+            # self.winfo_toplevel().after(200, self.watch_monitor)
+
     def send_string_button_event(self, _=None):
         v = self.send_string_var.get()
         print(f"send_string: {v}")
@@ -80,10 +104,7 @@ class Monitor(tk.Frame):
 
     def write(self, msg):
         self.lock.acquire()
-        if self.do_save:
-            self.saved.append(msg)
-
-        if self.do_write:
+        if 1:   # self.do_write:
             self.text.insert(tk.END, msg)
             self.text.see(tk.END)
 
@@ -97,6 +118,7 @@ class Monitor(tk.Frame):
         self.lock.release()
 
     def start_save(self):
+        time.sleep(0.01)
         self.lock.acquire()
         if not self.do_save:
             self.saved = []
@@ -111,7 +133,7 @@ class Monitor(tk.Frame):
         self.do_save = False
         self.lock.release()
         self.set_changed()
-        return self.saved
+        return bytes(flatten(self.saved))
 
     def start_write(self):
         self.lock.acquire()
@@ -129,38 +151,36 @@ class Monitor(tk.Frame):
         print("show_input: starts.")
         last_port_open_val = False
         while self.monitor_running:
-            port = self.comport.port
+            port = self.comport
 
-            if not port:
-                self.comport.try_open()
-                port = self.comport.port
-
-            if port:
-                is_open = port.is_open
+            if port:   # and port.is_opened:
+                try_failed = port.try_failed
+                if try_failed:
+                    port.try_failed = False
+                    self.queue.put('<<try_failed>>')
+                is_open = port.is_opened
                 if is_open != last_port_open_val:
                     last_port_open_val = is_open
-                    event_type = '<<COMPORT OPEN>>' if is_open else '<<COMPORT CLOSED>>'
-                    self.event_generate(event_type)
-                    print(event_type)
+                    event_type = '<<opened>>' if is_open else '<<closed>>'
+                    print(f"show_input_thread: {event_type=}")
+                    self.queue.put(event_type)
                 if is_open:
-                    try:
-                        bytes_ready = port.in_waiting
-                        if bytes_ready:
-                            self.is_busy = True
-                            # print("IS BUSY")
-                            buff = port.read(size=bytes_ready)
-                            self.write(buff)
-                        else:
-                            # print("NOT BUSY")
-                            self.is_busy = False
-                    except:
-                        print("show_input_thread: EXCEPTION")
-                        self.comport.close()
-                    finally:
-                        pass
+                    buff = port.recv()
+                    if buff:
+                        # print("IS BUSY")
+                        self.is_busy = True
+                        # self.write(buff)
+                        if self.do_write:
+                            self.queue.put(b'"' + buff + b'"')
 
-            self.is_changed = False
-            time.sleep(0.1)
+                        if self.do_save:
+                            print(f" monitor save: '{buff}'")
+                            self.saved.append(buff)
+                    else:
+                        # print("NOT BUSY")
+                        self.is_busy = False
+
+            time.sleep(0.05)
         print("show_input: exits.")
 
     def wait_changed(self):
@@ -176,10 +196,10 @@ class Monitor(tk.Frame):
         self.stop_write()
 
     def end_grab(self):
-        time.sleep(0.2)
+        time.sleep(0.1)
         while self.is_busy:
             print("busy")
-            time.sleep(0.2)
+            time.sleep(0.1)
         buff = self.stop_save()
         self.start_write()
         return buff

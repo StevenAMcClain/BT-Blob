@@ -4,8 +4,6 @@ __version__ = "0.1a"
 
 
 from blobcomp.context import Context
-# from symboltable import SymbolTable
-# from scenereader import SceneTable
 
 
 def _only_(a: str, b: str) -> bool:
@@ -100,23 +98,39 @@ def flatten(alist: []) -> []:
 # ##############################################
 
 
-def parse_int(_, arg_types: [int], arg="") -> int:
-    arg_types.append(' ')
+def parse_int(context: Context, arg_types: [int], arg="") -> int:
     if only_int_digits(arg):
+        arg_types.append(' ')
         return int(arg)
+    elif arg[0] == '{':
+        var_name = arg[1:-1]
+        if context.varstab.find(var_name):
+            arg_types.append('V')
+            print(f"parse_time: is var {var_name}")
+            return context.varstab.idx(var_name)
+        else:
+            context.error(f"*** Variable '{var_name}' is undefined.")
     # print(f"parse_int: arg = {arg}")
     return 1 << 33
 
 
-def parse_signed(_, arg_types: [int], arg="") -> int:
-    arg_types.append(' ')
+def parse_signed(context: Context, arg_types: [int], arg="") -> int:
     if only_signed_digits(arg):
+        arg_types.append(' ')
         return int(arg)
+    elif arg[0] == '{':
+        var_name = arg[1:-1]
+        if context.varstab.find(var_name):
+            arg_types.append('V')
+            print(f"parse_time: is var {var_name}")
+            return context.varstab.idx(var_name)
+        else:
+            context.error(f"*** Variable '{var_name}' is undefined.")
     # print(f"parse_signed: arg = {arg}")
     return 4 << 33
 
 
-def parse_time(context, arg_types: [int], arg="") -> int:
+def parse_time(context: Context, arg_types: [int], arg="") -> int:
     if only_float_digits(arg):
         arg_types.append(' ')
         f = float(arg)
@@ -125,7 +139,7 @@ def parse_time(context, arg_types: [int], arg="") -> int:
         var_name = arg[1:-1]
         if context.varstab.find(var_name):
             arg_types.append('V')
-            print(f"parse_time: is var {var_name}")
+            print(f"parse_time: is var {{{var_name}}}")
             return context.varstab.idx(var_name)
         else:
             context.error(f"*** Variable '{var_name}' is undefined.")
@@ -149,10 +163,13 @@ def print_int(_, arg):
 
 
 def print_code_pointer(ctx: Context, arg):
-    symt = ctx.symtab
-    v = symt.match_value(arg)
+    sym_tab = ctx.symtab
+    v = sym_tab.match_value(arg)
     if v != "":
-        return f"{arg} '{v}'"
+        if only_int_digits(v):
+            return f"{arg} '0x{hex(int(v))}'"
+        else:
+            return f"{arg} '{v}'"
     else:
         return f"{arg} '<unknown>'"
 

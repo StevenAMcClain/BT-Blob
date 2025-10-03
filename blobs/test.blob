@@ -2,67 +2,112 @@
 
 scenes all
 
-:phys 1 19
-:phys 2 32
-:phys 4 30
+#      1  2  3  4
+#  0x 01 02 04 08
+#:phys 60 48 24 800
+#:phys 100 200 400 800
+#:phys 1000 1000 1000 1000
+:phys 19 32
 
-:vstr vstrtest
-   2:4 1:3 2 4
+# star on phy0 and circle on phy1
+#:phys 20 32
 
-:vstr vstrtest2
-   2:1 2 3 4 6
 
-:vstr vstrtest3
-   2:4 1:3 2 4
+#:vstr vstr_test
+#   2:4 1:3 2 4
+
+#:vstr vstr_test2
+#   2:1 2 3 4 6
+
+#:vstr vstr_test3
+#   2:4 1:3 2 4
 
 :vari xxx
+:glob abc 2.3
 :vari yyy 99
+:glob deb 52
+:glob xyz -5
 
+#    wait {debg}
+#    wait {acc}
+#    wait {xxx}
+#    wait {abc}
+#    wait {yyy}
+#    wait {xyz}
 
 # program starts here.
+#    sphy 255
+#    scen all red
+#    wait 0.1
+#    scen all black
 
-    wait {xxx}
-    sphy 7
- #   scen all black
+#    wait 2
+#    scen rgb
+#    jump a7
 	end
-a1:
-    scen all red
+#xxx:
+#    inc
+#    dec
+blak:
+    scen all black
     end
 a2:
+    scen all red
+    wait 0.3
+    scen all green
+    wait 0.1
     scen all blue
-    end
+    wait 0.7
+    jump a2
+#    end
 a3:
+    scen all red
+    paus 6
+    scen all green
+    paus 2
+    scen all blue
+    paus 14
+    jump a3
+a3x:
     scen all red
     wait 0.1
     scen all blue
     wait 0.1
     jump a3
 a4:
-    sphy 1
-    rend all red
-    sphy 2
-    rend all green
-    sphy 4
-    rend all blue
+    wait {yyy}
+    shif 1
     upda
-    wait 0.1
-    sphy 1
-    rend all blue
-    sphy 2
-    rend all red
-    sphy 4
-    rend all green
+#    wait 1
+#    jump a4
+    end
+
+a5:
+    shif -1
     upda
-    wait 0.1
-    sphy 1
-    rend all green
-    sphy 2
-    rend all blue
-    sphy 4
-    rend all red
+#    wait 1
+#    jump a4
+    end
+
+a6:
+    rota 1
     upda
-    wait 0.1
-    jump a4
+    wait 0.01
+    jump a6
+#    end
+
+a7:
+    rota -1
+    upda
+    wait 0.01
+    jump a7
+#    end
+a8:
+    rota -1
+    upda
+    yiel
+    jump a8
+
 tt:
     scen red dots
     wait 0.2
@@ -72,7 +117,7 @@ tt:
 yy:
     repe 5 tt
     end
-a5:
+a6a:
     scen all blue
     wait 1
     scen all red
@@ -88,7 +133,7 @@ a5:
     scen all green
     wait 1
     end
-a6:
+a7a:
     scen all blue
 #    wait 0.001
     yiel
@@ -99,7 +144,7 @@ a6:
     yiel
     jump a6
 
-a7:
+a8a:
     scen all blue
     wait 0.01
     scen all red
@@ -110,18 +155,78 @@ a7:
     yiel
     jump a7
 
-a8:
+a9:
     scen all blue
-#    wait 0.001
-    yiel
+    wait 0.001
+#    yiel
     scen all red
-#    wait 0.001
-    yiel
+    wait 0.001
+#    yiel
     scen all green
-    wait 0.01
+#    yiel
+    wait 0.001
     jump a8
 
-:trig 1 a1
+a10:
+    scen rgb
+    wait 0.1
+    scen all black
+    wait 1
+    jump a9
+
+a11:
+    sphy 1
+    rend all red
+    sphy 2
+    rend all green
+    sphy 4
+    rend all blue
+    sphy 8
+    rend all red
+    sphy 16
+    rend all green
+    sphy 32
+    rend all blue
+    sphy 64
+    rend all red
+    upda
+    wait 0.1
+    sphy 1
+    rend all blue
+    sphy 2
+    rend all red
+    sphy 4
+    rend all green
+    sphy 8
+    rend all blue
+    sphy 16
+    rend all red
+    sphy 32
+    rend all green
+    sphy 64
+    rend all blue
+    upda
+    wait 0.1
+    sphy 1
+    rend all green
+    sphy 2
+    rend all blue
+    sphy 4
+    rend all red
+    sphy 8
+    rend all green
+    sphy 16
+    rend all blue
+    sphy 32
+    rend all red
+    sphy 64
+    rend all green
+    upda
+    wait 0.1
+    jump a10
+
+
+:trig 1 blak
 :trig 2 a2
 :trig 3 a3
 :trig 4 a4
@@ -129,6 +234,7 @@ a8:
 :trig 6 a6
 :trig 7 a7
 :trig 8 a8
-
+:trig 9 a9
+#:trig 10 xxx
 
 # EndFile: test.blob

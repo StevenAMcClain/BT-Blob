@@ -1,4 +1,4 @@
-""" blob builder - turn blob text file into binary blob file """
+""" FIle: symbol_table -- manage symbol table(s) """
 __author__ = "Steven A. McClain"
 __version__ = "0.1a"
 
@@ -113,6 +113,4 @@ class SymbolTable:
         return result
 
 
-__all__ = [SymbolTable]
-
-# EndFile: symboltable.py
+# EndFile: symbol_table.py

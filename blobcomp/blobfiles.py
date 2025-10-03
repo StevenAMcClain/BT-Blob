@@ -1,4 +1,4 @@
-""" files - names and extensions for blob files """
+""" File: blob_files - names and extensions for blob files """
 __author__ = "Steven A. McClain"
 __version__ = "0.1a"
 
@@ -24,4 +24,4 @@ def blib_filename(name: str) -> str:
 __all__ = [BLOB_BASE_DIRECTORY, BLOB_EXTENSION, BINB_EXTENSION, BLIB_EXTENSION,
            blob_filename, binb_filename, blib_filename]
 
-# EndFile: blobfiles.py
+# EndFile: blob_files.py
