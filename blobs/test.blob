@@ -27,13 +27,7 @@ scenes all
 :vari yyy 99
 :glob deb 52
 :glob xyz -5
-
-#    wait {debg}
-#    wait {acc}
-#    wait {xxx}
-#    wait {abc}
-#    wait {yyy}
-#    wait {xyz}
+:glob rotime 1000
 
 # program starts here.
 #    sphy 255
@@ -83,11 +77,10 @@ a4:
     end
 
 a5:
-    shif -1
+    rota -1
+    wait {rotime}
     upda
-#    wait 1
-#    jump a4
-    end
+    jump a5
 
 a6:
     rota 1
@@ -105,7 +98,6 @@ a7:
 a8:
     rota -1
     upda
-    yiel
     jump a8
 
 tt:

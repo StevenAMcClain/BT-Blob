@@ -14,22 +14,24 @@ VAR_TYPE_LONG = 2
 VAR_TYPE_FLOAT = 3
 VAR_TYPE_DOUBLE = 4
 
-var_type_mask = ((1 << 28) - 1)
-global_flag = (1 << 28)
-internal_flag = (1 << 29)
+VAR_TYPE_MASK = ((1 << 28) - 1)
+VAR_GLOBAL_FLAG = (1 << 28)
+VAR_INTERNAL_FLAG = (1 << 29)
 
 internal_list = {
-    'debg': [internal_flag | 0, 1, 0], 'engm': [internal_flag | 1, 1, 0], 'phym': [internal_flag | 2, 1, 0],
-    'brig': [internal_flag | 3, 1, 0], 'tik0': [internal_flag | 4, 1, 0], 'tik1': [internal_flag | 5, 1, 0],
-    'tik2': [internal_flag | 6, 1, 0], 'tik3': [internal_flag | 7, 1, 0], 'tik4': [internal_flag | 8, 1, 0],
-    'tik5': [internal_flag | 9, 1, 0], 'tik6': [internal_flag | 10, 1, 0], 'tik7': [internal_flag | 11, 1, 0]
+    'debg': [VAR_INTERNAL_FLAG | 0, 1, 0], 'engm': [VAR_INTERNAL_FLAG | 1, 1, 0], 'phym': [VAR_INTERNAL_FLAG | 2, 1, 0],
+    'brig': [VAR_INTERNAL_FLAG | 3, 1, 0], 'tik0': [VAR_INTERNAL_FLAG | 4, 1, 0], 'tik1': [VAR_INTERNAL_FLAG | 5, 1, 0],
+    'tik2': [VAR_INTERNAL_FLAG | 6, 1, 0], 'tik3': [VAR_INTERNAL_FLAG | 7, 1, 0], 'tik4': [VAR_INTERNAL_FLAG | 8, 1, 0],
+    'tik5': [VAR_INTERNAL_FLAG | 9, 1, 0], 'tik6': [VAR_INTERNAL_FLAG | 10, 1, 0],
+    'tik7': [VAR_INTERNAL_FLAG | 11, 1, 0]
 }
 
 internal_list_idx_map = {
-    internal_flag | 0: 'debg', internal_flag | 1: 'engm', internal_flag | 2: 'phym',
-    internal_flag | 3: 'brig', internal_flag | 4: 'tik0', internal_flag | 5: 'tik1',
-    internal_flag | 6: 'tik2', internal_flag | 7: 'tik3', internal_flag | 8: 'tik4',
-    internal_flag | 9: 'tik5', internal_flag | 10: 'tik6', internal_flag | 11: 'tik7',
+    VAR_INTERNAL_FLAG | 0: 'debg', VAR_INTERNAL_FLAG | 1: 'engm', VAR_INTERNAL_FLAG | 2: 'phym',
+    VAR_INTERNAL_FLAG | 3: 'brig', VAR_INTERNAL_FLAG | 4: 'tik0', VAR_INTERNAL_FLAG | 5: 'tik1',
+    VAR_INTERNAL_FLAG | 6: 'tik2', VAR_INTERNAL_FLAG | 7: 'tik3', VAR_INTERNAL_FLAG | 8: 'tik4',
+    VAR_INTERNAL_FLAG | 9: 'tik5', VAR_INTERNAL_FLAG | 10: 'tik6',
+    VAR_INTERNAL_FLAG | 11: 'tik7',
 }
 
 
@@ -57,8 +59,8 @@ def var_type_to_str(vt):
 
 class VarsTab:
     local_idx = 0
-    global_idx = global_flag
-    internal_idx = internal_flag
+    global_idx = VAR_GLOBAL_FLAG
+    internal_idx = VAR_INTERNAL_FLAG
 
     vars = {}
 

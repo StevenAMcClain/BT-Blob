@@ -12,8 +12,9 @@ from blobcomp.parserutils import pack_int, unpack_four
 
 from blobcomp.buildblob import __version__, HEADER_SIZE
 
-from blobcomp.varstab import bytes_to_float, var_type_to_str, internal_list_idx_map, var_type_mask,\
-                             VAR_TYPE_INT, VAR_TYPE_UINT, VAR_TYPE_LONG, VAR_TYPE_FLOAT, VAR_TYPE_DOUBLE
+from blobcomp.varstab import bytes_to_float, var_type_to_str, internal_list_idx_map, VAR_TYPE_MASK,\
+                             VAR_TYPE_INT, VAR_TYPE_UINT, VAR_TYPE_LONG, VAR_TYPE_FLOAT, VAR_TYPE_DOUBLE,\
+                             VAR_INTERNAL_FLAG
 
 BLOB_VERSION = __version__    # b'0.2b'
 
@@ -187,7 +188,7 @@ def disassemble(ctx: Context, blob_ints):
                         break
             else:
                 def get_var_name(var_idx) -> str:
-                    if var_idx >= 1000:
+                    if var_idx & VAR_INTERNAL_FLAG:
                         if var_idx in internal_list_idx_map:
                             return f"{{{internal_list_idx_map[var_idx]}}}"
                     else:
@@ -394,7 +395,7 @@ def unpack_blob(unpacker, blob) -> (Context, [str], [str]):
                     elif var_type_type == VAR_TYPE_FLOAT:     # float
                         val = bytes_to_float(val)
 
-                    idx &= var_type_mask
+                    idx &= VAR_TYPE_MASK
                     tab_output(f"{idx}) {varname} <{var_type_name}> {val}")
 
                 i = i + VAR_REC_SIZE
